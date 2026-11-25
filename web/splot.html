@@ -1,0 +1,623 @@
+<title>Splot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: board-game table — dotted puzzle board as the hero, a score/rules panel beside it (stacks on phones). */
+:root{
+  --bg:#E8ECF1; --surface:#F7F9FB; --ink:#151C2E; --muted:#5A6478; --line:#B6BFCD; --dot:#CDD4DE;
+  --accent:#2E54D6; --accent-soft:rgba(46,84,214,.16); --ok:#1D8556; --bad:#C43D2C; --warn:#B7791F;
+  --given-bg:#151C2E; --given-fg:#F2F5FA;
+  --f-display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F131B; --surface:#171E2C; --ink:#E6EAF3; --muted:#9AA3B6; --line:#3A4559; --dot:#232B3B;
+  --accent:#8199FF; --accent-soft:rgba(129,153,255,.2); --ok:#4CC68E; --bad:#FF7B67; --warn:#E6B054;
+  --given-bg:#E6EAF3; --given-fg:#0F131B; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0F131B; --surface:#171E2C; --ink:#E6EAF3; --muted:#9AA3B6; --line:#3A4559; --dot:#232B3B;
+  --accent:#8199FF; --accent-soft:rgba(129,153,255,.2); --ok:#4CC68E; --bad:#FF7B67; --warn:#E6B054;
+  --given-bg:#E6EAF3; --given-fg:#0F131B; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body)}
+.wrap{max-width:1020px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.brand h1{font:800 clamp(40px,7vw,64px)/.9 var(--f-display);letter-spacing:-.03em;margin:0}
+.brand h1 .o{color:var(--accent)}
+.brand p{margin:8px 0 0;color:var(--muted);max-width:46ch;text-wrap:balance}
+.modes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);padding:3px}
+.seg button{font:500 13px/1 var(--f-body);color:var(--muted);background:none;border:0;border-radius:999px;padding:8px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg .df{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.seg .df.d2{background:var(--warn)} .seg .df.d3{background:var(--bad)}
+.layout{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.stage{display:grid;gap:12px;min-width:0}
+.board{position:relative;width:100%;container-type:inline-size;background-color:var(--surface);background-image:radial-gradient(var(--dot) 1.3px,transparent 1.5px);background-size:18px 18px;border:1.5px solid var(--line);border-radius:16px;transition:border-color .3s;aspect-ratio:100/82}
+.board.won{border-color:var(--ok)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:14px;padding:20px}
+.loading b{display:block;font:800 22px/1.2 var(--f-display);color:var(--ink);margin-bottom:4px}
+#lines{position:absolute;inset:0;width:100%;height:100%}
+.ln{stroke:var(--line);stroke-width:2.5;vector-effect:non-scaling-stroke;transition:stroke .2s}
+.ln.pending{stroke-dasharray:1.4 1.2}
+.ln.ok{stroke:var(--ok)} .ln.bad{stroke:var(--bad)}
+.ln.hl{stroke-width:4.5}
+.pill{position:absolute;transform:translate(-50%,-50%);z-index:1;font:600 clamp(9px,2cqi,12px)/1 var(--f-mono);padding:.4em .6em;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);color:var(--muted);white-space:nowrap;display:flex;gap:.3em;align-items:center;pointer-events:none}
+.pill.ok{border-color:var(--ok);color:var(--ok)} .pill.bad{border-color:var(--bad);color:var(--bad)}
+.pill.hl{background:var(--surface);color:var(--ink);border-color:var(--ink)}
+.pill.hl.ok{color:var(--ok);border-color:var(--ok)} .pill.hl.bad{color:var(--bad);border-color:var(--bad)}
+.pill .short{display:none}
+.pill .arr{display:inline-block;font-weight:700}
+@container (max-width:470px){.pill .full{display:none}.pill .short{display:inline}}
+.tile{position:absolute;transform:translate(-50%,-50%);z-index:2;width:24cqi;height:9cqi;min-height:36px;border:2px solid var(--ink);border-radius:10px;background:var(--surface);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;padding:0 4px;transition:border-color .15s,box-shadow .15s,background .15s}
+.tile.given{background:var(--given-bg);color:var(--given-fg);cursor:pointer;font:inherit}
+.tile .word{font:700 clamp(10px,3.2cqi,19px)/1 var(--f-mono);letter-spacing:.05em;text-transform:uppercase}
+.tile input{all:unset;font:700 clamp(10px,3.2cqi,19px)/1 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;width:100%;text-align:center;color:var(--ink);caret-color:var(--accent)}
+.tile input::placeholder{color:var(--line);opacity:1}
+.tile .len{position:absolute;top:0;right:8%;transform:translateY(-55%);font:700 10px/1 var(--f-mono);background:var(--surface);color:var(--muted);border:1.5px solid var(--line);border-radius:6px;padding:2px 4px}
+.tile.full{background:color-mix(in srgb,var(--surface) 82%,var(--accent) 18%)}
+.tile.unknown{border-style:dashed;border-color:var(--warn);box-shadow:0 3px 0 var(--warn)}
+.tile.sel{border-color:var(--accent);box-shadow:0 3px 0 var(--accent),0 0 0 5px var(--accent-soft)}
+.tile.given:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.tile.wrong{border-color:var(--bad);box-shadow:0 3px 0 var(--bad);animation:shake .4s}
+.board.won .tile.open{border-color:var(--ok);border-style:solid;box-shadow:0 3px 0 var(--ok);background:color-mix(in srgb,var(--surface) 80%,var(--ok) 20%);animation:pop .5s calc(var(--i)*70ms) both}
+@keyframes shake{25%{translate:-4px 0}50%{translate:4px 0}75%{translate:-2px 0}}
+@keyframes pop{0%{scale:1}45%{scale:1.12}100%{scale:1}}
+@media (prefers-reduced-motion:reduce){.tile,.ln{transition:none}.tile.wrong,.board.won .tile.open{animation:none}}
+.keys{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.keys .lab{font-size:12px;color:var(--muted);margin-right:4px}
+.key{font:700 16px/1 var(--f-mono);min-width:38px;height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.key:active{translate:0 2px;box-shadow:none}
+.panel{display:grid;gap:18px;min-width:0}
+.panel h2{font:800 28px/1 var(--f-display);margin:0;letter-spacing:-.02em}
+.eyebrow{font:600 11px/1 var(--f-body);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px}
+.code{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+.code kbd{font:700 13px/1 var(--f-mono);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:5px 7px;user-select:all}
+.linkbtn{font:600 13px/1 var(--f-body);color:var(--accent);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.intro{margin:6px 0 0;color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.stats div{padding:10px 12px;display:grid;gap:2px}
+.stats div+div{border-left:1.5px solid var(--line)}
+.stats span{font-size:11px;color:var(--muted)}
+.stats b{font:700 18px/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:600 14px/1 var(--f-body);padding:11px 14px;border-radius:10px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+.btn.ghost{border-color:var(--line);box-shadow:none;color:var(--muted)}
+.btn:active{translate:0 2px;box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.seg button:focus-visible,.key:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.msg{min-height:1.5em;margin:0;font-size:14px;color:var(--muted)}
+.msg.bad{color:var(--bad)} .msg.ok{color:var(--ok)}
+.win{border:2px solid var(--ok);border-radius:12px;padding:14px 16px;background:color-mix(in srgb,var(--surface) 85%,var(--ok) 15%)}
+.win strong{font:800 22px/1.1 var(--f-display);display:block;color:var(--ok)}
+.win p{margin:4px 0 0;font-size:14px}
+.selbox{border-top:1.5px solid var(--line);padding-top:16px}
+.selword{font:700 20px/1 var(--f-mono);letter-spacing:.06em;margin:0 0 10px}
+.selword small{font:500 12px var(--f-body);color:var(--muted);letter-spacing:0;margin-left:6px}
+.rels{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rels li{display:grid;grid-template-columns:10px 1fr;gap:10px;align-items:baseline;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--line);translate:0 1px}
+.dot.ok{background:var(--ok);border-color:var(--ok)} .dot.bad{background:var(--bad);border-color:var(--bad)}
+.note{color:var(--warn);font-size:13px;margin:10px 0 0}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.legend{border-top:1.5px solid var(--line);padding-top:16px}
+.legend dl{margin:0;display:grid;gap:10px}
+.legend .row{display:grid;grid-template-columns:5.5em 1fr;gap:4px 10px;align-items:baseline}
+.legend dt{font:700 12px/1 var(--f-mono);border:1.5px solid var(--ink);border-radius:999px;padding:4px 8px;white-space:nowrap;justify-self:start}
+.legend dd{margin:0;font-size:13.5px}
+.legend dd code{font:600 12px var(--f-mono);color:var(--muted);display:block}
+footer{color:var(--muted);font-size:13px;max-width:75ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Splot<span class="o">.</span></h1>
+      <p>Sieć słów, w której każde połączenie to reguła polszczyzny. Każda gra jest nowa, układana na bieżąco z 43 tysięcy słów.</p>
+    </div>
+    <div class="modes">
+      <div class="seg" role="group" aria-label="Rodzaj gry">
+        <button type="button" id="mDaily" aria-pressed="false">Dzisiejsza</button>
+        <button type="button" id="mRandom" aria-pressed="true">Losowa</button>
+      </div>
+      <div class="seg" role="group" aria-label="Poziom" id="levels">
+        <button type="button" data-l="1" aria-pressed="false"><span class="df"></span>Łatwy</button>
+        <button type="button" data-l="2" aria-pressed="true"><span class="df d2"></span>Średni</button>
+        <button type="button" data-l="3" aria-pressed="false"><span class="df d3"></span>Trudny</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="Plansza">
+      <div class="board" id="board">
+        <svg id="lines" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="pills"></div>
+        <div id="tiles"></div>
+        <div class="loading" id="loading"><div><b>Wczytuję słownik…</b>43 tysiące słów i 12 tysięcy powiązań</div></div>
+      </div>
+      <div class="keys" id="keys"><span class="lab">Polskie znaki:</span></div>
+    </section>
+
+    <aside class="panel">
+      <div>
+        <p class="eyebrow" id="pEyebrow">Łamigłówka</p>
+        <h2 id="pName">Splot</h2>
+        <p class="intro">Uzupełnij puste kafelki tak, żeby wszystkie połączenia się zgadzały. Liczba na kafelku to liczba liter. Liczy się każde rozwiązanie, które spełnia wszystkie reguły.</p>
+        <div class="code" id="code" hidden>Kod gry <kbd id="codeVal"></kbd><button class="linkbtn" id="bCopy" type="button">Kopiuj</button></div>
+      </div>
+      <div class="win" id="win" hidden></div>
+      <div class="stats">
+        <div><span>Czas</span><b id="sTime">00:00</b></div>
+        <div><span>Połączenia</span><b id="sEdges">0/0</b></div>
+        <div><span>Podpowiedzi</span><b id="sHints">0</b></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="bNew" type="button">Nowa łamigłówka</button>
+        <button class="btn" id="bHint" type="button">Odkryj literę</button>
+        <button class="btn" id="bCheck" type="button">Sprawdź</button>
+        <button class="btn ghost" id="bReset" type="button">Wyczyść</button>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="selbox" id="selbox"></div>
+      <div class="legend">
+        <p class="eyebrow">Połączenia w tej łamigłówce</p>
+        <dl id="legend"></dl>
+      </div>
+    </aside>
+  </main>
+
+  <footer>Słownik i formy gramatyczne: SGJP (Morfeusz 2, IPI PAN, licencja BSD). Synonimy, antonimy, rodzaje, zdrobnienia, formy żeńskie i pary aspektowe: Słowosieć 4.5 (plWordNet, Politechnika Wrocławska, licencja plWordNet). Częstości słów: wordfreq (CC BY-SA 4.0). To wciąż prototyp, więc mogą się trafić dziwne słowa.</footer>
+</div>
+
+<script>
+/* Splot engine: word index, relations, puzzle generator and solver. Works in browser (global Splot) and Node. */
+(function (root) {
+  const TYPES = {
+    ANA: { full: 'anagram', short: '⟲', dir: 0, lex: 0, w: 3 },
+    WSP: { full: 'wspak', short: '⇆', dir: 0, lex: 0, w: 4 },
+    ADD: { full: '+1 litera', short: '+1', dir: 1, lex: 0, w: 2 },
+    SWP: { full: '≈1 litera', short: '≈1', dir: 0, lex: 0, w: 2 },
+    RYM: { full: 'rym', short: 'rym', dir: 0, lex: 0, w: 0.7 },
+    ZAW: { full: 'ukryte w', short: '⊂', dir: 1, lex: 0, w: 0.7 },
+    ZDR: { full: 'zdrobnienie', short: 'zdr', dir: 1, lex: 1, w: 4 },
+    MN:  { full: 'l. mnoga', short: 'lm', dir: 1, lex: 1, w: 2 },
+    DLM: { full: 'D. lm.', short: 'D.lm', dir: 1, lex: 1, w: 3 },
+    ZEN: { full: 'odp. żeński', short: '♀', dir: 1, lex: 1, w: 5 },
+    DOK: { full: 'dokonany', short: 'dk', dir: 1, lex: 1, w: 3 },
+    SYN: { full: 'synonim', short: '=', dir: 0, lex: 1, w: 4 },
+    ANT: { full: 'antonim', short: '≠', dir: 0, lex: 1, w: 5 },
+    HIP: { full: 'rodzaj', short: 'rdz', dir: 1, lex: 1, w: 3 },
+    STW: { full: 'st. wyższy', short: 'st', dir: 1, lex: 1, w: 4 },
+  };
+
+  function push(m, k, v) { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]); }
+  const sortS = s => s.split('').sort().join('');
+  const rev = s => s.split('').reverse().join('');
+
+  function buildIndex(data) {
+    const words = data.words.split('\n');
+    const id = new Map(words.map((w, i) => [w, i]));
+    const nice = data.nice;
+    const lem = data.lem.split(',').map(x => parseInt(x, 16));
+    const ana = new Map(), pat = new Map(), del = new Map(), suf = new Map(), sub = new Map();
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      push(ana, sortS(w), i);
+      for (let k = 0; k < w.length; k++) {
+        push(pat, w.slice(0, k) + '_' + w.slice(k + 1), i);
+        const d = w.slice(0, k) + w.slice(k + 1);
+        if (k === 0 || w[k] !== w[k - 1]) push(del, d, i);
+      }
+      push(suf, w.slice(-3), i);
+      // every word: any dictionary word is a valid answer, so the solver must see all containing words (matches holds())
+      const seen = new Set();
+      for (let a = 0; a < w.length; a++) for (let b = a + 3; b <= w.length; b++) {
+        if (b - a === w.length) continue;
+        const s = w.slice(a, b); if (!seen.has(s)) { seen.add(s); push(sub, s, i); }
+      }
+    }
+    const lexF = {}, lexB = {}, lexPair = {};
+    for (const t in data.rel) {
+      const arr = data.rel[t]; const F = new Map(), Bk = new Map(), P = new Set();
+      const add = (a, b) => { const key = a * 65536 + b; if (P.has(key)) return; P.add(key); push(F, a, b); push(Bk, b, a); };
+      const sym = TYPES[t] && !TYPES[t].dir;
+      for (let k = 0; k < arr.length; k += 2) { add(arr[k], arr[k + 1]); if (sym) add(arr[k + 1], arr[k]); }
+      lexF[t] = F; lexB[t] = Bk; lexPair[t] = P;
+    }
+    return { words, id, nice, lem, ana, pat, del, suf, sub, lexF, lexB, lexPair };
+  }
+
+  // neighbours of word index i. side 'f': i is the "from" word, returns "to" candidates. side 'b': reverse.
+  function neigh(X, t, i, side) {
+    const w = X.words[i];
+    switch (t) {
+      case 'ANA': return (X.ana.get(sortS(w)) || []).filter(j => j !== i);
+      case 'WSP': { const j = X.id.get(rev(w)); return j !== undefined && j !== i ? [j] : []; }
+      case 'SWP': { const out = new Set(); for (let k = 0; k < w.length; k++) for (const j of X.pat.get(w.slice(0, k) + '_' + w.slice(k + 1)) || []) if (j !== i) out.add(j); return [...out]; }
+      case 'RYM': return (X.suf.get(w.slice(-3)) || []).filter(j => j !== i);
+      case 'ADD':
+        if (side === 'f') return X.del.get(w) || [];
+        { const out = new Set(); for (let k = 0; k < w.length; k++) { const j = X.id.get(w.slice(0, k) + w.slice(k + 1)); if (j !== undefined) out.add(j); } return [...out]; }
+      case 'ZAW':
+        if (side === 'f') return X.sub.get(w) || [];
+        { const out = new Set(); for (let a = 0; a < w.length; a++) for (let b = a + 3; b <= w.length; b++) { if (b - a === w.length) continue; const j = X.id.get(w.slice(a, b)); if (j !== undefined) out.add(j); } return [...out]; }
+      default:
+        return ((side === 'f' ? X.lexF[t] : X.lexB[t]).get(i)) || [];
+    }
+  }
+
+  function holds(X, t, a, b) { // a,b are strings
+    if (!a || !b || a === b) return false;
+    switch (t) {
+      case 'ANA': return sortS(a) === sortS(b);
+      case 'WSP': return rev(a) === b;
+      case 'SWP': { if (a.length !== b.length) return false; let d = 0; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) d++; return d === 1; }
+      case 'RYM': return a.length >= 3 && b.length >= 3 && a.slice(-3) === b.slice(-3);
+      case 'ADD': { if (b.length !== a.length + 1) return false; for (let k = 0; k < b.length; k++) if (b.slice(0, k) + b.slice(k + 1) === a) return true; return false; }
+      case 'ZAW': return b.length > a.length && b.includes(a);
+      default: { const i = X.id.get(a), j = X.id.get(b); return i !== undefined && j !== undefined && X.lexPair[t].has(i * 65536 + j); }
+    }
+  }
+
+  function rng(seed) {
+    let h = 1779033703 ^ seed.length;
+    for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    let a = h >>> 0;
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  // ---- solver: arc consistency over word domains. Returns {domains, unique}
+  function propagate(X, P, givens) {
+    const n = P.nodes.length, D = new Array(n).fill(null);
+    for (const g of givens) D[g] = new Set([P.nodes[g].i]);
+    const len = P.nodes.map(nd => X.words[nd.i].length);
+    const adj = P.nodes.map(() => []);
+    P.edges.forEach((e, k) => { adj[e.a].push(k); adj[e.b].push(k); });
+    const queue = [...givens]; const inQ = new Set(queue);
+    let guard = 0;
+    while (queue.length && guard++ < 2000) {
+      const y = queue.shift(); inQ.delete(y);
+      if (!D[y] || D[y].size > 4000) continue;
+      for (const k of adj[y]) {
+        const e = P.edges[k]; const x = e.a === y ? e.b : e.a; const side = e.a === y ? 'f' : 'b';
+        const S = new Set();
+        for (const v of D[y]) for (const j of neigh(X, e.t, v, side)) {
+          if (X.words[j].length === len[x] && (!D[x] || D[x].has(j))) S.add(j);
+        }
+        if (!D[x] || S.size < D[x].size) { D[x] = S; if (!inQ.has(x)) { queue.push(x); inQ.add(x); } }
+      }
+    }
+    const unique = D.every(d => d && d.size === 1);
+    return { D, unique };
+  }
+
+  const LEVELS = {
+    1: { name: 'Łatwy', nodes: [6, 7], loops: 0, rank: 6000, givens: 3, rows: 3 },
+    2: { name: 'Średni', nodes: [7, 8], loops: 1, rank: 12000, givens: 3, rows: 4 },
+    3: { name: 'Trudny', nodes: [8, 10], loops: 2, rank: 22000, givens: 3, rows: 4 },
+  };
+  const COLS = 3;
+
+  function generate(X, seed, level, opts = {}) {
+    const L = LEVELS[level]; const R = rng(seed + ':' + level);
+    const pick = a => a[Math.floor(R() * a.length)];
+    const okWord = (j, t) => j < L.rank && X.words[j].length <= 8 && (X.words[j].length > 3 || j < 2500) &&
+      (TYPES[t || 'ANA'].lex ? X.nice[j] !== '0' : X.nice[j] === '2');
+    const family = (a, b) => { if (X.lem[a] === X.lem[b]) return true; const A = X.words[a], B = X.words[b]; let p = 0; while (p < A.length && A[p] === B[p]) p++; return p >= 4 && Math.min(A.length, B.length) >= 5; };
+    const fine = (t, a, b) => TYPES[t].lex || (!family(a, b) && (t !== 'RYM' || (X.nice[a] === '2' && X.nice[b] === '2')));
+    const seeds = []; for (let j = 0; j < Math.min(L.rank, 4000); j++) if (okWord(j) && X.words[j].length >= 4 && X.words[j].length <= 6) seeds.push(j);
+    const tmax = opts.tries || 400;
+    for (let attempt = 0; attempt < tmax; attempt++) {
+      const target = L.nodes[0] + Math.floor(R() * (L.nodes[1] - L.nodes[0] + 1));
+      const rows = L.rows;
+      const cellOf = new Map(); // "c,r" -> node
+      const nodes = [], edges = [], used = new Set(), diag = new Set(), typeCount = {};
+      const s0 = pick(seeds);
+      const c0 = [Math.floor(R() * COLS), Math.floor(R() * rows)];
+      nodes.push({ i: s0, c: c0[0], r: c0[1] }); used.add(s0); cellOf.set(c0 + '', 0);
+      const canLink = (p, q) => { // cells adjacent and not crossing
+        const dc = q[0] - p[0], dr = q[1] - p[1];
+        if (Math.abs(dc) > 1 || Math.abs(dr) > 1 || (dc === 0 && dr === 0)) return false;
+        if (dc && dr) { const sq = Math.min(p[0], q[0]) + ',' + Math.min(p[1], q[1]); if (diag.has(sq)) return false; }
+        return true;
+      };
+      const markLink = (p, q) => { if (p[0] !== q[0] && p[1] !== q[1]) diag.add(Math.min(p[0], q[0]) + ',' + Math.min(p[1], q[1])); };
+      const tnames = Object.keys(TYPES);
+      let stuck = 0;
+      while (nodes.length < target && stuck < 60) {
+        const u = Math.floor(R() * nodes.length); const U = nodes[u];
+        const free = [];
+        for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+          const q = [U.c + dc, U.r + dr];
+          if (q[0] < 0 || q[0] >= COLS || q[1] < 0 || q[1] >= rows || cellOf.has(q + '')) continue;
+          if (!canLink([U.c, U.r], q)) continue;
+          free.push(q);
+        }
+        if (!free.length) { stuck++; continue; }
+        // prefer orthogonal cells
+        free.sort((p, q) => ((p[0] !== U.c && p[1] !== U.r) - (q[0] !== U.c && q[1] !== U.r)) + (R() - .5) * 1.2);
+        const cell = free[0];
+        // weighted type order, penalise repeats
+        const order = tnames.map(t => [t, TYPES[t].w * R() / (1 + 2 * (typeCount[t] || 0))]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+        let placed = false;
+        for (const t of order) {
+          if (t === 'RYM' && (typeCount.RYM || 0) >= 2) continue;
+          const dirs = TYPES[t].dir ? (R() < .5 ? ['f', 'b'] : ['b', 'f']) : ['f'];
+          for (const side of dirs) {
+            let cands = neigh(X, t, U.i, side).filter(j => okWord(j, t) && !used.has(j) && fine(t, U.i, j));
+            if (t === 'RYM') cands = cands.filter(j => j < L.rank / 2);
+            if (!cands.length) continue;
+            const v = pick(cands);
+            const vi = nodes.length;
+            nodes.push({ i: v, c: cell[0], r: cell[1] }); used.add(v); cellOf.set(cell + '', vi);
+            edges.push(side === 'f' ? { a: u, b: vi, t } : { a: vi, b: u, t });
+            markLink([U.c, U.r], cell); typeCount[t] = (typeCount[t] || 0) + 1;
+            placed = true; break;
+          }
+          if (placed) break;
+        }
+        if (!placed) stuck++;
+      }
+      if (nodes.length < target) continue;
+      // loops: add relations between adjacent unlinked nodes
+      let loops = 0;
+      const pairs = [];
+      for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) {
+        if (edges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a))) continue;
+        const p = [nodes[a].c, nodes[a].r], q = [nodes[b].c, nodes[b].r];
+        if (!canLink(p, q)) continue;
+        pairs.push([a, b]);
+      }
+      pairs.sort(() => R() - .5);
+      for (const [a, b] of pairs) {
+        if (loops >= L.loops) break;
+        const wa = X.words[nodes[a].i], wb = X.words[nodes[b].i];
+        for (const t of tnames) {
+          let e = null;
+          if (holds(X, t, wa, wb)) e = { a, b, t }; else if (TYPES[t].dir && holds(X, t, wb, wa)) e = { a: b, b: a, t };
+          if (e && t === 'RYM' && (typeCount.RYM || 0) >= 2) e = null;
+          if (e && fine(t, nodes[a].i, nodes[b].i) && !(t === 'RYM' && R() < .5)) { typeCount[t] = (typeCount[t] || 0) + 1; edges.push(e); markLink([nodes[a].c, nodes[a].r], [nodes[b].c, nodes[b].r]); loops++; break; }
+        }
+      }
+      if (loops < Math.min(L.loops, 1) && level > 1 && attempt < tmax * .7) continue;
+      const P = { nodes, edges, rows, cols: COLS, level, seed };
+      // choose givens: start with one random node; add the most ambiguous until propagation is unique
+      const givens = [Math.floor(R() * nodes.length)];
+      let res = propagate(X, P, givens);
+      while (!res.unique && givens.length < L.givens) {
+        let best = -1, bs = -1;
+        res.D.forEach((d, k) => { if (givens.includes(k)) return; const s = d ? d.size : 1e9; if (s > bs) { bs = s; best = k; } });
+        givens.push(best); res = propagate(X, P, givens);
+      }
+      if (!res.unique) continue;
+      // sanity: solution inside domains
+      if (!res.D.every((d, k) => d.has(nodes[k].i))) continue;
+      P.givens = givens; P.attempts = attempt + 1;
+      P.solution = nodes.map(n => X.words[n.i]);
+      return P;
+    }
+    return null;
+  }
+
+  const api = { TYPES, LEVELS, buildIndex, neigh, holds, generate, propagate, rng };
+  if (typeof module !== 'undefined') module.exports = api; else root.Splot = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+const INFO = {
+  ANA:{full:'anagram',desc:'Te same litery w innej kolejności.',ex:'SOK ⟲ KOS'},
+  WSP:{full:'wspak',desc:'To samo słowo czytane od końca.',ex:'ŁAD ⇆ DAŁ'},
+  ADD:{full:'+1 litera',desc:'Dodaj jedną literę w dowolnym miejscu. Strzałka wskazuje dłuższe słowo.',ex:'KRA → KRAN'},
+  SWP:{full:'≈1 litera',desc:'Zmień dokładnie jedną literę. A i Ą to różne litery.',ex:'MAMA ≈ MAPA'},
+  RYM:{full:'rym',desc:'Trzy ostatnie litery są takie same.',ex:'MUCHA ~ CICHA'},
+  ZAW:{full:'ukryte w',desc:'Pierwsze słowo jest ukryte w drugim. Strzałka wskazuje dłuższe słowo.',ex:'LAS ⊂ KLASA'},
+  ZDR:{full:'zdrobnienie',desc:'Zdrobniała forma rzeczownika.',ex:'DOM → DOMEK'},
+  MN:{full:'l. mnoga',desc:'Mianownik liczby mnogiej: (te) kto? co?',ex:'KOT → KOTY'},
+  DLM:{full:'D. lm.',desc:'Dopełniacz liczby mnogiej: (nie ma) kogo? czego?',ex:'MATKA → MATEK'},
+  ZEN:{full:'odp. żeński',desc:'Żeński odpowiednik osoby lub zwierzęcia.',ex:'KRÓL → KRÓLOWA'},
+  DOK:{full:'dokonany',desc:'Dokonany odpowiednik czasownika niedokonanego.',ex:'PISAĆ → NAPISAĆ'},
+  SYN:{full:'synonim',desc:'Słowo o tym samym lub bardzo bliskim znaczeniu.',ex:'WIADRO = KUBEŁ'},
+  ANT:{full:'antonim',desc:'Słowo o przeciwnym znaczeniu.',ex:'MĄDRY ≠ GŁUPI'},
+  HIP:{full:'rodzaj',desc:'Pierwsze słowo jest rodzajem drugiego. Strzałka wskazuje słowo ogólniejsze.',ex:'MOTEL → HOTEL'},
+  STW:{full:'st. wyższy',desc:'Stopień wyższy przymiotnika.',ex:'LEKKI → LŻEJSZY'},
+};
+const $ = s => document.querySelector(s);
+const board=$('#board'), svg=$('#lines'), pills=$('#pills'), tiles=$('#tiles');
+const N = s => (s||'').normalize('NFC').toLocaleLowerCase('pl').replace(/[^a-ząćęłńóśźż]/g,'');
+const fmt = s => String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const plSlowo = n => n===1?'słowo':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'słowa':'słów';
+const todayKey = () => { const d=new Date(); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`; };
+const randCode = () => Math.floor(Math.random()*36**6).toString(36).padStart(6,'0');
+
+let X=null, P=null, code=null, sel=null, level=2, mode='random', S={}, solvedCount={1:0,2:0,3:0};
+try{ const raw=JSON.parse((localStorage.getItem('splot-gen-v1')||localStorage.getItem('wezly-gen-v1'))||'{}'); S=raw.S||{}; solvedCount=raw.c||solvedCount; level=raw.level||2; }catch(e){}
+function save(){ try{ const keys=Object.keys(S); if(keys.length>40) keys.slice(0,keys.length-40).forEach(k=>delete S[k]); localStorage.setItem('splot-gen-v1',JSON.stringify({S,c:solvedCount,level})); }catch(e){} }
+const st = () => S[code] || (S[code]={vals:{},hints:0,checks:0,elapsed:0,solved:false,started:false});
+
+// Codes: "<level>-<seed>" for random, "d<level>-<yyyymmdd>" for daily
+function parseCode(c){ const m=/^(d?)([123])-([a-z0-9]{1,12})$/.exec(c||''); return m?{daily:!!m[1],level:+m[2],seed:m[3]}:null; }
+function startCode(c){
+  const pc=parseCode(c); if(!pc) return false;
+  const t0=performance.now();
+  const puzzle=Splot.generate(X,(pc.daily?'day':'')+pc.seed,pc.level);
+  if(!puzzle){ say('Nie udało się ułożyć tej łamigłówki. Spróbuj nowej.','bad'); return false; }
+  P=puzzle; code=c; level=pc.level; mode=pc.daily?'daily':'random'; sel=null;
+  P.genMs=Math.round(performance.now()-t0);
+  try{ if(location.hash!=='#'+c) history.replaceState(null,'','#'+c); }catch(e){}
+  save(); renderModes(); renderBoard(); return true;
+}
+function newRandom(){ startCode(`${level}-${randCode()}`); }
+function newDaily(){ startCode(`d${level}-${todayKey()}`); }
+
+function renderModes(){
+  $('#mDaily').setAttribute('aria-pressed',mode==='daily'); $('#mRandom').setAttribute('aria-pressed',mode==='random');
+  document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===level));
+  $('#bNew').textContent = mode==='daily' ? 'Zagraj losową' : 'Nowa łamigłówka';
+}
+
+let R0=0, RN=1;
+const pos = n => ({x:16+n.c*34, y:13+(n.r-R0)*28});
+const H = () => 13*2+(RN-1)*28;
+const isWord = w => X.id.has(w);
+const val = k => P.givens.includes(k) ? P.solution[k] : (st().vals[k]||'');
+const full = k => val(k).length===P.solution[k].length;
+
+function renderBoard(){
+  $('#loading').hidden=true;
+  const rs=P.nodes.map(n=>n.r); R0=Math.min(...rs); RN=Math.max(...rs)-R0+1;
+  const s=st(), h=H();
+  board.style.aspectRatio=`100 / ${h}`;
+  svg.setAttribute('viewBox',`0 0 100 ${h}`);
+  svg.innerHTML=P.edges.map((e,k)=>{const a=pos(P.nodes[e.a]),b=pos(P.nodes[e.b]);return `<line class="ln" data-k="${k}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;}).join('');
+  pills.innerHTML=P.edges.map((e,k)=>{
+    const a=pos(P.nodes[e.a]),b=pos(P.nodes[e.b]),T=Splot.TYPES[e.t];
+    const deg=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+    const arr=T.dir?`<span class="arr" style="transform:rotate(${deg}deg)">→</span>`:'';
+    return `<div class="pill" data-k="${k}" style="left:${(a.x+b.x)/2}%;top:${(a.y+b.y)/2/h*100}%"><span class="full">${T.full}</span><span class="short">${T.short}</span>${arr}</div>`;
+  }).join('');
+  let i=0;
+  tiles.innerHTML=P.nodes.map((n,k)=>{
+    const p=pos(n), w=P.solution[k], st_=`left:${p.x}%;top:${p.y/h*100}%`;
+    if(P.givens.includes(k)) return `<button class="tile given" type="button" data-k="${k}" style="${st_}" aria-label="Podane słowo ${w}"><span class="word">${w}</span></button>`;
+    return `<div class="tile open" data-k="${k}" style="${st_};--i:${i++}"><input data-k="${k}" maxlength="${w.length}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Brakujące słowo, ${w.length} liter" placeholder="${'_'.repeat(w.length)}" value="${s.vals[k]||''}" ${s.solved?'readonly':''}><span class="len" aria-hidden="true">${w.length}</span></div>`;
+  }).join('');
+  $('#pEyebrow').textContent = mode==='daily' ? `Łamigłówka dnia · ${Splot.LEVELS[level].name}` : `Losowa łamigłówka · ${Splot.LEVELS[level].name}`;
+  $('#pName').textContent = `${P.nodes.length} słów, ${P.edges.length} połączeń`;
+  $('#code').hidden=false; $('#codeVal').textContent=code;
+  const used=[...new Set(P.edges.map(e=>e.t))];
+  $('#legend').innerHTML=used.map(t=>`<div class="row"><dt>${INFO[t].full}</dt><dd>${INFO[t].desc}<code>${INFO[t].ex}</code></dd></div>`).join('');
+  say('');
+  update();
+}
+
+function rel(e,k){
+  const other=e.a===k?e.b:e.a, ow=val(other), q=`«${(ow||'?').toLocaleUpperCase('pl')}»`, me=e.a===k;
+  switch(e.t){
+    case 'ANA': return `anagram słowa ${q}`;
+    case 'WSP': return `${q} czytane wspak`;
+    case 'SWP': return `różni się jedną literą od ${q}`;
+    case 'RYM': return `rymuje się z ${q}`;
+    case 'ADD': return me?`po dodaniu jednej litery daje ${q}`:`${q} plus jedna litera`;
+    case 'ZAW': return me?`ukryte w słowie ${q}`:`zawiera w sobie ${q}`;
+    case 'ZDR': return me?`jego zdrobnienie to ${q}`:`zdrobnienie od ${q}`;
+    case 'MN':  return me?`jego liczba mnoga to ${q}`:`liczba mnoga od ${q}`;
+    case 'DLM': return me?`jego D. lm. to ${q}`:`D. lm. od ${q}`;
+    case 'ZEN': return me?`jego odpowiednik żeński to ${q}`:`odpowiednik żeński od ${q}`;
+    case 'DOK': return me?`forma dokonana: ${q}`:`dokonany od ${q}`;
+    case 'SYN': return `synonim słowa ${q}`;
+    case 'ANT': return `przeciwieństwo słowa ${q}`;
+    case 'HIP': return me?`to rodzaj: ${q}`:`ogólniejsze od ${q}`;
+    case 'STW': return me?`jego stopień wyższy to ${q}`:`stopień wyższy od ${q}`;
+  }
+}
+
+function update(){
+  const s=st();
+  let ok=0; const status=[];
+  P.edges.forEach((e,k)=>{
+    let c='pending';
+    if(full(e.a)&&full(e.b)) c=(isWord(val(e.a))&&isWord(val(e.b))&&Splot.holds(X,e.t,val(e.a),val(e.b)))?'ok':'bad';
+    if(c==='ok') ok++; status[k]=c;
+    const hl=sel!==null&&(e.a===sel||e.b===sel);
+    svg.querySelector(`[data-k="${k}"]`).setAttribute('class',`ln ${c}${hl?' hl':''}`);
+    pills.querySelector(`[data-k="${k}"]`).className=`pill ${c==='pending'?'':c}${hl?' hl':''}`;
+  });
+  const allFull=P.nodes.every((n,k)=>full(k));
+  if(allFull && ok===P.edges.length && P.nodes.every((n,k)=>isWord(val(k))) && !s.solved){
+    s.solved=true; solvedCount[level]=(solvedCount[level]||0)+1; save(); renderBoard(); return;
+  }
+  tiles.querySelectorAll('.tile').forEach(el=>{ const k=+el.dataset.k; el.classList.toggle('sel',k===sel);
+    if(el.classList.contains('open')){ el.classList.toggle('full',full(k)); el.classList.toggle('unknown',full(k)&&!isWord(val(k))&&!s.solved); } });
+  board.classList.toggle('won',s.solved);
+  $('#sEdges').textContent=`${ok}/${P.edges.length}`; $('#sHints').textContent=s.hints; $('#sTime').textContent=fmt(s.elapsed);
+  $('#bHint').disabled=$('#bCheck').disabled=s.solved;
+  const win=$('#win');
+  if(s.solved){ win.hidden=false; win.innerHTML=`<strong>Rozwiązane!</strong><p>Czas ${fmt(s.elapsed)} · podpowiedzi: ${s.hints} · sprawdzenia: ${s.checks}</p><p>Rozwiązane na poziomie ${Splot.LEVELS[level].name.toLowerCase()}m: ${solvedCount[level]}</p>`; }
+  else win.hidden=true;
+  const box=$('#selbox');
+  if(sel===null){ box.innerHTML=`<p class="eyebrow">Wybrane słowo</p><p class="hint">Kliknij kafelek, żeby zobaczyć wszystkie reguły, które musi spełnić.</p>`; return; }
+  const v=val(sel), L=P.solution[sel].length, given=P.givens.includes(sel);
+  const list=P.edges.map((e,k)=>[e,k]).filter(([e])=>e.a===sel||e.b===sel);
+  box.innerHTML=`<p class="eyebrow">Wybrane słowo</p><p class="selword">${v?v.toLocaleUpperCase('pl'):'_'.repeat(L)}<small>${given?'podane':L+' liter'}</small></p><ul class="rels">${list.map(([e,k])=>`<li><span class="dot ${status[k]}"></span><span>${rel(e,sel)}</span></li>`).join('')}</ul>${!given&&full(sel)&&!isWord(v)?`<p class="note">Nie ma takiego słowa w słowniku gry.</p>`:''}`;
+}
+
+function say(t,c=''){ const m=$('#msg'); m.textContent=t; m.className='msg'+(c?' '+c:''); }
+const inputFor = k => tiles.querySelector(`input[data-k="${k}"]`);
+
+tiles.addEventListener('input',e=>{
+  const inp=e.target; if(inp.tagName!=='INPUT') return;
+  const k=+inp.dataset.k, s=st(); const v=N(inp.value).slice(0,P.solution[k].length);
+  if(inp.value.toLocaleLowerCase('pl')!==v) inp.value=v;
+  s.vals[k]=v; s.started=true; update(); save();
+});
+tiles.addEventListener('focusin',e=>{ const t=e.target.closest('.tile'); if(t&&+t.dataset.k!==sel){ sel=+t.dataset.k; update(); } });
+tiles.addEventListener('click',e=>{ const t=e.target.closest('.tile.given'); if(t){ sel=+t.dataset.k; update(); } });
+tiles.addEventListener('keydown',e=>{
+  if(e.key!=='Enter') return;
+  const open=P.nodes.map((n,k)=>k).filter(k=>!P.givens.includes(k)); const i=open.indexOf(+e.target.dataset.k);
+  inputFor(open[(i+1)%open.length])?.focus();
+});
+
+$('#bNew').addEventListener('click',()=>{ mode='random'; newRandom(); });
+$('#mRandom').addEventListener('click',()=>{ if(mode!=='random'){ mode='random'; newRandom(); } });
+$('#mDaily').addEventListener('click',()=>{ mode='daily'; newDaily(); });
+$('#levels').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; level=+b.dataset.l; mode==='daily'?newDaily():newRandom(); });
+$('#bCopy').addEventListener('click',async()=>{
+  try{ await navigator.clipboard.writeText(code); say('Skopiowano kod. Wpisz go po # w adresie strony, żeby zagrać w tę samą łamigłówkę.','ok'); }
+  catch(e){ const r=document.createRange(); r.selectNodeContents($('#codeVal')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); say('Zaznaczono kod. Skopiuj go ręcznie.'); }
+});
+$('#bHint').addEventListener('click',()=>{
+  const s=st(); if(s.solved) return;
+  const wrong=k=>!P.givens.includes(k)&&val(k)!==P.solution[k];
+  const k=(sel!==null&&wrong(sel))?sel:P.nodes.map((n,k)=>k).find(wrong); if(k===undefined) return;
+  const w=P.solution[k], v=val(k); let i=0; while(i<v.length&&v[i]===w[i]) i++;
+  s.vals[k]=w.slice(0,i+1); s.hints++; s.started=true; save();
+  const inp=inputFor(k); if(inp) inp.value=s.vals[k];
+  sel=k; update(); if(!st().solved) inputFor(k)?.focus();
+  say(`Odkryto literę ${i+1}.`);
+});
+$('#bCheck').addEventListener('click',()=>{
+  const s=st(); s.checks++; save();
+  const open=P.nodes.map((n,k)=>k).filter(k=>!P.givens.includes(k));
+  const wrong=open.filter(k=>full(k)&&(!isWord(val(k))||P.edges.some(e=>(e.a===k||e.b===k)&&full(e.a)&&full(e.b)&&!Splot.holds(X,e.t,val(e.a),val(e.b))))&&val(k)!==P.solution[k]);
+  const empty=open.filter(k=>!full(k)).length;
+  wrong.forEach(k=>{ const el=tiles.querySelector(`.tile[data-k="${k}"]`); el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong'); setTimeout(()=>el.classList.remove('wrong'),1400); });
+  if(wrong.length) say(`${wrong.length} ${plSlowo(wrong.length)} do poprawy. Zaznaczone na czerwono.`,'bad');
+  else say(empty?`Na razie bez błędów. Zostało ${empty} ${plSlowo(empty)}.`:'Wszystko się zgadza.','ok');
+});
+$('#bReset').addEventListener('click',()=>{ S[code]={vals:{},hints:0,checks:0,elapsed:0,solved:false,started:false}; sel=null; save(); renderBoard(); });
+
+const keys=$('#keys');
+'ĄĆĘŁŃÓŚŹŻ'.split('').forEach(ch=>{ const b=document.createElement('button'); b.type='button'; b.className='key'; b.textContent=ch; b.setAttribute('aria-label',`Wstaw ${ch}`); keys.appendChild(b); });
+keys.addEventListener('pointerdown',e=>{ if(e.target.closest('.key')) e.preventDefault(); });
+keys.addEventListener('click',e=>{
+  const b=e.target.closest('.key'); if(!b||!P) return;
+  const ae=document.activeElement;
+  const inp=(ae&&ae.tagName==='INPUT'&&tiles.contains(ae))?ae:(sel!==null?inputFor(sel):null);
+  if(!inp||inp.readOnly){ say('Najpierw kliknij pusty kafelek.'); return; }
+  const a=inp.selectionStart??inp.value.length, z=inp.selectionEnd??a;
+  inp.value=inp.value.slice(0,a)+b.textContent.toLocaleLowerCase('pl')+inp.value.slice(z);
+  inp.focus(); inp.setSelectionRange(a+1,a+1);
+  inp.dispatchEvent(new Event('input',{bubbles:true}));
+});
+
+let tick=0;
+setInterval(()=>{ if(!P) return; const s=st(); if(document.visibilityState!=='visible'||!s.started||s.solved) return; s.elapsed++; $('#sTime').textContent=fmt(s.elapsed); if(++tick%5===0) save(); },1000);
+window.addEventListener('hashchange',()=>{ const c=location.hash.slice(1); if(X&&c&&c!==code) startCode(c); });
+
+fetch('splot-data.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(data=>{
+  X=Splot.buildIndex(data);
+  const c=location.hash.slice(1);
+  if(!(c&&startCode(c))) newRandom();
+}).catch(err=>{ $('#loading').innerHTML=`<div><b>Nie udało się wczytać słownika</b>Odśwież stronę, żeby spróbować ponownie.</div>`; });
+</script>

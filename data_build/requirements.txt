@@ -1,0 +1,2 @@
+morfeusz2
+wordfreq

@@ -1,0 +1,5 @@
+data_build/venv/
+data_build/plwn/*.tsv
+data_build/plwn/wn.zip
+web/index.html
+__pycache__/
