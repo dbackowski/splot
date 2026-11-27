@@ -3,8 +3,8 @@
 # Usage: docs/screenshot.sh        (needs Google Chrome; set CHROME=... if it lives elsewhere)
 # If a data change alters the puzzle for CODE, pick another code and update FILL (words to type in) and TIP.
 set -euo pipefail
-CODE=2-kot                 # <level>-<seed>
-FILL="lato sezon zimy"     # answers already typed in (must be open tiles of this puzzle)
+CODE=2-ptak                # <level>-<seed>
+FILL="lato zima sezon"     # answers already typed in (must be open tiles of this puzzle)
 TIP=${TIP-}                # optionally open the explanation of the first edge of this type (e.g. TIP=HIP)
 W=1200; H=860
 CHROME=${CHROME:-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}
@@ -12,7 +12,7 @@ CHROME=${CHROME:-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}
 cd "$(dirname "$0")/.."
 python3 web/assemble.py >/dev/null
 OUT=${OUT:-docs/screenshot.png}
-tmp=$(mktemp -d); trap 'kill $srv 2>/dev/null; wait $srv 2>/dev/null || true; rm -rf "$tmp"' EXIT
+srv=; tmp=$(mktemp -d); trap '[ -n "$srv" ] && { kill $srv 2>/dev/null; wait $srv 2>/dev/null || true; }; rm -rf "$tmp"' EXIT
 cp web/index.html web/splot-data.json "$tmp/"
 
 # saved game state (same shape as page.html's localStorage) + index of the edge whose explanation to open
@@ -27,7 +27,7 @@ state=$(CODE=$CODE FILL=$FILL TIP=$TIP node -e '
   console.log(JSON.stringify({save:{S,c:{1:0,2:0,3:0},level:+lv},tip}));')
 
 cat > "$tmp/shot.html" <<EOF
-<body style="margin:0"><script>
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script>
 const s=$state; localStorage.setItem('splot-gen-v1',JSON.stringify(s.save));
 const f=document.createElement('iframe'); f.src='index.html#$CODE'; f.style='width:${W}px;height:${H}px;border:0'; document.body.append(f);
 if(s.tip>=0) f.onload=()=>setTimeout(()=>f.contentDocument.querySelector('.pill[data-k="'+s.tip+'"]').click(),2000);

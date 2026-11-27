@@ -58,6 +58,13 @@ for w in sorted(nice):
         if g[2].startswith('adj:sg:nom') and g[2].endswith(':com') and 'm1' in g[2] and OK.match(g[0]) and Zf(g[0])>=2.0: rel['STW'].append([w,g[0]])
 for t in rel: rel[t]=sorted({tuple(p) for p in rel[t]})
 rel['ZDR']=[p for p in rel['ZDR'] if p not in B]  # after plWN merge, so BLOCK covers Słowosieć pairs too
+# ZEN must link two lexemes, not two forms of one: drop adjective gender pairs (mały -> mała, kary -> kara) and
+# pairs whose "female" word is a form of the first that is barely a lemma in KWJP (potwór -> potwora = gen.),
+# but keep kochanek -> kochanka, wnuczek -> wnuczka (a real lemma that is also the genitive)
+_KW=json.load(open('kwjp_lemma.json'))
+def _lemmas(w): return {a[2][1].split(':')[0] for a in _A.analyse(w)}
+def _is_adj(w): return any(a[2][1].split(':')[0]==w and a[2][2].startswith('adj') for a in _A.analyse(w))
+rel['ZEN']=[p for p in rel['ZEN'] if not (_is_adj(p[0]) or (p[0] in _lemmas(p[1]) and _KW.get(p[1],0)<0.3))]
 print('after plWN',{k:len(v) for k,v in rel.items()})
 import random; random.seed(3)
 for k in ('STW','SYN','HIP'): print(k, random.sample(rel[k],min(18,len(rel[k]))))

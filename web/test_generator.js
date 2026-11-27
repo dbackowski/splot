@@ -1,4 +1,7 @@
 const W=require('./engine.js'); const fs=require('fs');
+// A sort comparator that draws random numbers depends on the JS engine's sort internals, so Node (this test)
+// and browsers would build different puzzles for the same code. Draw keys first, or shuffle with Fisher–Yates.
+if(/\.sort\([^;]*\bR\(\)/.test(fs.readFileSync(__dirname+'/engine.js','utf8'))) throw new Error('engine.js: R() inside a sort comparator');
 const X=W.buildIndex(JSON.parse(fs.readFileSync(__dirname+'/splot-data.json','utf8')));
 const tc={};
 for(const lv of [1,2,3]){ let fails=0,ms=[];

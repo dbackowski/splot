@@ -35,11 +35,11 @@ Otwórz http://localhost:8000/ (strona pobiera `splot-data.json`, więc trzeba j
 
 ```bash
 cd data_build
-python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
+python3.12 -m venv venv && ./venv/bin/pip install -r requirements.txt   # morfeusz2 wymaga Pythona ≥3.10
 ./venv/bin/python build.py     # słownictwo (SGJP przez Morfeusza + wordfreq) i relacje gramatyczne -> rel.json, vocab.json (wolne, ok. 10 min)
 ./venv/bin/python export.py    # dołącza pary ze Słowosieci, filtruje, zapisuje ../web/splot-data.json
 ```
-`rel.json`, `vocab.json` i `plwn/plwn_rel.json` są w repozytorium, więc samo `export.py` działa bez pobierania czegokolwiek.
+`rel.json`, `vocab.json`, `kwjp_lemma.json` i `plwn/plwn_rel.json` są w repozytorium, więc samo `export.py` działa bez pobierania czegokolwiek.
 
 Żeby od zera odtworzyć `plwn/plwn_rel.json`, pobierz plWordNet 4.5 (`wordnet_work_4_5.zip`, 465 MB) z
 https://clarin-pl.eu/dspace/handle/11321/834 do `data_build/plwn/wn.zip`, a potem w katalogu `data_build`:
@@ -47,8 +47,12 @@ https://clarin-pl.eu/dspace/handle/11321/834 do `data_build/plwn/wn.zip`, a pote
 python3 parse.py     # strumieniowo czyta zrzut MySQL -> plwn/*.tsv
 python3 extract.py   # -> plwn/plwn_rel.json
 ```
+`kwjp_lemma.json` (częstości lematów z KWJP) odtwarza `./venv/bin/python kwjp.py` (pobiera ok. 3 MB).
+Po każdej zmianie danych: `node web/test_data.js`.
 
 ## Źródła danych i licencje
 - SGJP przez Morfeusza 2 (IPI PAN), licencja BSD – formy wyrazów i znaczniki gramatyczne.
 - Słowosieć / plWordNet 4.5 (Politechnika Wrocławska), licencja plWordNet – synonimy, antonimy, hiperonimy, zdrobnienia, odpowiedniki żeńskie, pary aspektowe.
 - wordfreq (CC BY-SA 4.0) – częstości słów.
+- Listy frekwencyjne [KWJP](https://kwjp.pl) – Korpus Współczesnego Języka Polskiego (IPI PAN), licencja CC BY 4.0,
+  [kwjp100-varia](https://github.com/ipipan/kwjp100-varia) – częstości lematów, którymi odsiewamy imiona, nazwy i formy innych słów.

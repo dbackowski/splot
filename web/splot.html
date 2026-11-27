@@ -345,9 +345,10 @@ footer{color:var(--muted);font-size:13px;max-width:75ch}
           free.push(q);
         }
         if (!free.length) { stuck++; continue; }
-        // prefer orthogonal cells
-        free.sort((p, q) => ((p[0] !== U.c && p[1] !== U.r) - (q[0] !== U.c && q[1] !== U.r)) + (R() - .5) * 1.2);
-        const cell = free[0];
+        // prefer orthogonal cells. Draw the random keys first: a comparator that calls R() makes the result depend on
+        // the engine's sort internals, and Node and browsers then generate different puzzles for the same code.
+        const key = free.map(p => (p[0] !== U.c && p[1] !== U.r) + (R() - .5) * 1.2);
+        const cell = free[key.indexOf(Math.min(...key))];
         // weighted type order, penalise repeats
         const order = tnames.map(t => [t, TYPES[t].w * R() / (1 + 2 * (typeCount[t] || 0))]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
         let placed = false;
@@ -379,7 +380,7 @@ footer{color:var(--muted);font-size:13px;max-width:75ch}
         if (!canLink(p, q)) continue;
         pairs.push([a, b]);
       }
-      pairs.sort(() => R() - .5);
+      for (let k = pairs.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [pairs[k], pairs[j]] = [pairs[j], pairs[k]]; }  // Fisher–Yates, engine-independent
       for (const [a, b] of pairs) {
         if (loops >= L.loops) break;
         const wa = X.words[nodes[a].i], wb = X.words[nodes[b].i];

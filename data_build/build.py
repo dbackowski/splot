@@ -3,6 +3,10 @@ A=morfeusz2.Morfeusz(generate=False); G=morfeusz2.Morfeusz(analyse=False)
 OK=re.compile(r'^[a-ząćęłńóśźż]{3,8}$')
 Z=lambda w: wordfreq.zipf_frequency(w,'pl')
 BAD_ROOTS=['kurw','chuj','huj','pierdol','jeba','jebi','pizd','cip','kutas','fiut','pedał','pedal','ciot','dziwk','szmat','zjeb','spierd','wypierd','dupk','sra','gówn','gown','cwel','murzyn','żyd','cygan','ruch','debil','idiot','kretyn','pojeb','sperm','penis','pochw','seks','porno','nazist','hitler','zabij','trup','gwałc','gwałt','samobój']
+# words removed from the dictionary entirely: the common-noun reading exists in SGJP, but the frequency
+# comes from a name or another sense players won't think of
+BAD_WORDS={'mona',   # koczkodan mona; frequency is the name Mona
+           'star','cover'}  # English ("cover" = cover version, "Star" trucks), gave star -> stary, cover -> kawałek
 def clean(w): return not any(w.startswith(b) or b in w for b in BAD_ROOTS[:12]) and not any(w.startswith(b) for b in BAD_ROOTS)
 def ana(w):
     out=[]
@@ -23,7 +27,7 @@ def noun_lemma(w):
         if p[0]=='subst' and lem==w and p[1]=='sg' and 'nom' in p[2].split('.'): gs.update(p[3].split('.'))
     return gs
 # ---- vocabulary
-top=[w for w in wordfreq.top_n_list('pl',200000) if OK.match(w) and clean(w)]
+top=[w for w in wordfreq.top_n_list('pl',200000) if OK.match(w) and clean(w) and w not in BAD_WORDS]
 vocab={}  # word -> zipf
 nice=set()
 for w in top:
@@ -54,13 +58,22 @@ print('quality nice',len(Q))
 # Homographs: a rare lemma that is mostly an inflected form of a more frequent noun ("posta" = gen. of "post",
 # "kota" = gen. of "kot"). Its frequency belongs to the other word, and none of its own frequent forms
 # are unambiguous. Without this, puzzles get chains like post -> posta -> posty.
-HOMO_KEEP={'danie','białko','starcie','żarcie','weto','runo','jaskier','mol','bór','młode','tato'}  # real lemmas the rule would drop
+# real words that the automatic filters below (homographs, KWJP corpus check) would drop
+KEEP={'danie','białko','starcie','żarcie','weto','runo','jaskier','mol','bór','młode','tato',
+      'mania','dudek','sikora','drozd','kalina','łódź','żółtek','fretka'}
 def own_forms(w): return {f for f,t in gen(w) if f!=w and Z(f)>=1.5 and {l for l,_ in ana(f)}=={w}}
 def shadowed(w): return any(l!=w and t.startswith('subst') and Z(l)>Z(w) for l,t in ana(w))
-homo={w for w in Q if w not in HOMO_KEEP and shadowed(w) and not own_forms(w)
+homo={w for w in Q if w not in KEEP and shadowed(w) and not own_forms(w)
       and not any(t.split(':')[0] in ('adv','prep','conj','qub') for l,t in ana(w) if l==w)}
 print('homographs dropped',len(homo))
-nice=Q-homo
+# Corpus check with KWJP lemma frequencies (kwjp.py): a good base form must be a lemma players actually meet.
+# Drops feminine/neuter adjective forms (nowa, piękne), surnames and places (duda, lublin), English (king, got),
+# rare homographs, and names that are mostly written capitalized (Mona, Marek, Warszawa vs mona, marek, warszawa).
+KW=json.load(open('kwjp_lemma.json'))
+def corpus_ok(w): return KW.get(w,0)>=0.3 and KW.get(w[0].upper()+w[1:],0)<=3*KW.get(w,0)
+rare={w for w in Q-homo if w not in KEEP and not corpus_ok(w)}
+print('corpus check dropped',len(rare))
+nice=Q-homo-rare
 nouns={w:noun_lemma(w) for w in nice if not isadj(w)}; nouns={w:g for w,g in nouns.items() if g}
 # DLM / MN
 for w,gs in nouns.items():

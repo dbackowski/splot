@@ -18,8 +18,10 @@ Polska gra logiczna z siecią słów (teksty interfejsu są po polsku; z użytko
 ## Praca
 - Po edycji `web/page.html` lub `web/engine.js` uruchom `python3 web/assemble.py`, żeby przebudować `splot.html`.
 - Zmiany w generatorze sprawdzaj przez `node web/test_generator.js` (patrz na porażki, czasy, rozkład typów, jakość przykładów).
+  Generator musi dawać tę samą łamigłówkę w Node i w przeglądarce: nie wywołuj `R()` w komparatorze `sort` (wynik zależy
+  od implementacji sortowania w silniku JS) – najpierw wylosuj klucze albo tasuj Fisherem–Yatesem.
 - Poprawki jakości danych (złe zdrobnienia, dziwne synonimy, obraźliwe słowa) są w `data_build/build.py` (BAD_ROOTS,
-  ręczna lista ZEN, filtr homografów HOMO/HOMO_KEEP) i `data_build/export.py` (lista BLOCK dla ZDR, progi i filtry Słowosieci);
+  ręczna lista ZEN, BAD_WORDS, filtr homografów i sprawdzenie w korpusie KWJP – `kwjp_lemma.json` z `kwjp.py` – z wyjątkami w KEEP) i `data_build/export.py` (lista BLOCK dla ZDR, progi i filtry Słowosieci);
   potem uruchom ponownie `export.py`. Środowisko: `morfeusz2` wymaga Pythona ≥3.10 (`python3.12 -m venv data_build/venv`).
 - Po każdej zmianie danych uruchom `node web/test_data.js` (musi przejść). Każdy zgłoszony błąd danych (złe słowo/para,
   np. „post → posta → posty” z łamigłówki 2-bvg6te) dopisz do BAD, a słowa, które poprawka mogłaby przypadkiem wyciąć, do GOOD.
