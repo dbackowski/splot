@@ -1,21 +1,21 @@
 /* Splot engine: word index, relations, puzzle generator and solver. Works in browser (global Splot) and Node. */
 (function (root) {
   const TYPES = {
-    ANA: { full: 'anagram', short: '⟲', dir: 0, lex: 0, w: 3 },
-    WSP: { full: 'wspak', short: '⇆', dir: 0, lex: 0, w: 4 },
-    ADD: { full: '+1 litera', short: '+1', dir: 1, lex: 0, w: 2 },
-    SWP: { full: '≈1 litera', short: '≈1', dir: 0, lex: 0, w: 2 },
+    ANA: { full: 'anagram', short: 'anagr.', dir: 0, lex: 0, w: 3 },
+    WSP: { full: 'wspak', short: 'wspak', dir: 0, lex: 0, w: 4 },
+    ADD: { full: '+1 litera', short: '+1 lit.', dir: 1, lex: 0, w: 2 },
+    SWP: { full: '≈1 litera', short: '≈1 lit.', dir: 0, lex: 0, w: 2 },
     RYM: { full: 'rym', short: 'rym', dir: 0, lex: 0, w: 0.7 },
-    ZAW: { full: 'ukryte w', short: '⊂', dir: 1, lex: 0, w: 0.7 },
-    ZDR: { full: 'zdrobnienie', short: 'zdr', dir: 1, lex: 1, w: 4 },
-    MN:  { full: 'l. mnoga', short: 'lm', dir: 1, lex: 1, w: 2 },
-    DLM: { full: 'D. lm.', short: 'D.lm', dir: 1, lex: 1, w: 3 },
-    ZEN: { full: 'odp. żeński', short: '♀', dir: 1, lex: 1, w: 5 },
-    DOK: { full: 'dokonany', short: 'dk', dir: 1, lex: 1, w: 3 },
-    SYN: { full: 'synonim', short: '=', dir: 0, lex: 1, w: 4 },
-    ANT: { full: 'antonim', short: '≠', dir: 0, lex: 1, w: 5 },
-    HIP: { full: 'rodzaj', short: 'rdz', dir: 1, lex: 1, w: 3 },
-    STW: { full: 'st. wyższy', short: 'st', dir: 1, lex: 1, w: 4 },
+    ZAW: { full: 'ukryte w', short: 'ukr.', dir: 1, lex: 0, w: 0.7 },
+    ZDR: { full: 'zdrobnienie', short: 'zdrob.', dir: 1, lex: 1, w: 4 },
+    MN:  { full: 'l. mnoga', short: 'l.mn.', dir: 1, lex: 1, w: 2 },
+    DLM: { full: 'D. lm.', short: 'D.lm.', dir: 1, lex: 1, w: 3 },
+    ZEN: { full: 'odp. żeński', short: 'żeń.', dir: 1, lex: 1, w: 5 },
+    DOK: { full: 'dokonany', short: 'dok.', dir: 1, lex: 1, w: 3 },
+    SYN: { full: 'synonim', short: 'syn.', dir: 0, lex: 1, w: 4 },
+    ANT: { full: 'antonim', short: 'ant.', dir: 0, lex: 1, w: 5 },
+    HIP: { full: 'rodzaj', short: 'rodz.', dir: 1, lex: 1, w: 3 },
+    STW: { full: 'st. wyższy', short: 'st.w.', dir: 1, lex: 1, w: 4 },
   };
 
   function push(m, k, v) { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]); }

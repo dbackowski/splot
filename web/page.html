@@ -6,7 +6,7 @@
 <style>
 /* Layout: board-game table — dotted puzzle board as the hero, a score/rules panel beside it (stacks on phones). */
 :root{
-  --bg:#E8ECF1; --surface:#F7F9FB; --ink:#151C2E; --muted:#5A6478; --line:#B6BFCD; --dot:#CDD4DE;
+  --bg:#E8ECF1; --surface:#F7F9FB; --ink:#151C2E; --muted:#5A6478; --line:#B6BFCD; --edge:#8A94A6; --dot:#CDD4DE;
   --accent:#2E54D6; --accent-soft:rgba(46,84,214,.16); --ok:#1D8556; --bad:#C43D2C; --warn:#B7791F;
   --given-bg:#151C2E; --given-fg:#F2F5FA;
   --f-display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
@@ -14,12 +14,12 @@
   --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0F131B; --surface:#171E2C; --ink:#E6EAF3; --muted:#9AA3B6; --line:#3A4559; --dot:#232B3B;
+  --bg:#0F131B; --surface:#171E2C; --ink:#E6EAF3; --muted:#9AA3B6; --line:#3A4559; --edge:#5C6880; --dot:#232B3B;
   --accent:#8199FF; --accent-soft:rgba(129,153,255,.2); --ok:#4CC68E; --bad:#FF7B67; --warn:#E6B054;
   --given-bg:#E6EAF3; --given-fg:#0F131B; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#0F131B; --surface:#171E2C; --ink:#E6EAF3; --muted:#9AA3B6; --line:#3A4559; --dot:#232B3B;
+  --bg:#0F131B; --surface:#171E2C; --ink:#E6EAF3; --muted:#9AA3B6; --line:#3A4559; --edge:#5C6880; --dot:#232B3B;
   --accent:#8199FF; --accent-soft:rgba(129,153,255,.2); --ok:#4CC68E; --bad:#FF7B67; --warn:#E6B054;
   --given-bg:#E6EAF3; --given-fg:#0F131B; color-scheme:dark;
 }
@@ -45,17 +45,18 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 .loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:14px;padding:20px}
 .loading b{display:block;font:800 22px/1.2 var(--f-display);color:var(--ink);margin-bottom:4px}
 #lines{position:absolute;inset:0;width:100%;height:100%}
-.ln{stroke:var(--line);stroke-width:.45;transition:stroke .2s}
-.ln.pending{stroke-dasharray:1.4 1.2}
+.ln{stroke:var(--edge);stroke-width:.55;transition:stroke .2s}
+.ln.pending{stroke-dasharray:1.6 1.1}
 .ln.ok{stroke:var(--ok)} .ln.bad{stroke:var(--bad)}
 .ln.hl{stroke-width:.75}
-.pill{position:absolute;transform:translate(-50%,-50%);z-index:1;font:600 clamp(9px,2cqi,12px)/1 var(--f-mono);padding:.4em .6em;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);color:var(--muted);white-space:nowrap;display:flex;gap:.3em;align-items:center;pointer-events:none}
+.lead{stroke:var(--edge);stroke-width:.3}
+.pill{position:absolute;transform:translate(-50%,-50%);z-index:3;font:600 clamp(9px,2cqi,12px)/1 var(--f-mono);padding:.4em .6em;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);color:var(--muted);white-space:nowrap;display:flex;gap:.3em;align-items:center;pointer-events:none}
 .pill.ok{border-color:var(--ok);color:var(--ok)} .pill.bad{border-color:var(--bad);color:var(--bad)}
 .pill.hl{background:var(--surface);color:var(--ink);border-color:var(--ink)}
 .pill.hl.ok{color:var(--ok);border-color:var(--ok)} .pill.hl.bad{color:var(--bad);border-color:var(--bad)}
 .pill .short{display:none}
 .pill .arr{display:inline-block;font-weight:700}
-@container (max-width:470px){.pill .full{display:none}.pill .short{display:inline}}
+.pill[data-short] .full{display:none}.pill[data-short] .short{display:inline}
 .tile{position:absolute;transform:translate(-50%,-50%);z-index:2;width:24cqi;height:9cqi;min-height:36px;border:2px solid var(--ink);border-radius:10px;background:var(--surface);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;padding:0 4px;transition:border-color .15s,box-shadow .15s,background .15s}
 .tile.given{background:var(--given-bg);color:var(--given-fg);cursor:pointer;font:inherit}
 .tile .word{font:700 clamp(10px,3.2cqi,19px)/1 var(--f-mono);letter-spacing:.05em;text-transform:uppercase}
@@ -233,9 +234,10 @@ function renderModes(){
   $('#bNew').textContent = mode==='daily' ? 'Zagraj losową' : 'Nowa łamigłówka';
 }
 
-let R0=0, RN=1;
-const pos = n => ({x:16+n.c*34, y:13+(n.r-R0)*28});
-const H = () => 13*2+(RN-1)*28;
+let R0=0, RN=1, RS=28;
+const rowStep = () => board.clientWidth<470 ? 36 : 28;   // taller rows on phones leave room to slide labels
+const pos = n => ({x:16+n.c*34, y:13+(n.r-R0)*RS});
+const H = () => 13*2+(RN-1)*RS;
 const isWord = w => X.id.has(w);
 const val = k => P.givens.includes(k) ? P.solution[k] : (st().vals[k]||'');
 const full = k => val(k).length===P.solution[k].length;
@@ -243,7 +245,7 @@ const full = k => val(k).length===P.solution[k].length;
 function renderBoard(){
   $('#loading').hidden=true;
   const rs=P.nodes.map(n=>n.r); R0=Math.min(...rs); RN=Math.max(...rs)-R0+1;
-  const s=st(), h=H();
+  RS=rowStep(); const s=st(), h=H();
   board.style.aspectRatio=`100 / ${h}`;
   svg.setAttribute('viewBox',`0 0 100 ${h}`);
   svg.innerHTML=P.edges.map((e,k)=>{const a=pos(P.nodes[e.a]),b=pos(P.nodes[e.b]);return `<line class="ln" data-k="${k}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;}).join('');
@@ -251,7 +253,7 @@ function renderBoard(){
     const a=pos(P.nodes[e.a]),b=pos(P.nodes[e.b]),T=Splot.TYPES[e.t];
     const deg=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
     const arr=T.dir?`<span class="arr" style="transform:rotate(${deg}deg)">→</span>`:'';
-    return `<div class="pill" data-k="${k}" style="left:${(a.x+b.x)/2}%;top:${(a.y+b.y)/2/h*100}%"><span class="full">${T.full}</span><span class="short">${T.short}</span>${arr}</div>`;
+    return `<div class="pill" data-k="${k}"><span class="full">${T.full}</span><span class="short">${T.short}</span>${arr}</div>`;
   }).join('');
   let i=0;
   tiles.innerHTML=P.nodes.map((n,k)=>{
@@ -266,7 +268,42 @@ function renderBoard(){
   $('#legend').innerHTML=used.map(t=>`<div class="row"><dt>${INFO[t].full}</dt><dd>${INFO[t].desc}<code>${INFO[t].ex}</code></dd></div>`).join('');
   say('');
   update();
+  placePills();
 }
+
+// Greedy label placement: try spots along each edge (horizontal edges also above/below the line),
+// full name first, short name only if nothing fits. Measured in px, so it adapts to any board width.
+function placePills(){
+  if(!P) return;
+  const W=board.clientWidth, Hp=board.clientHeight, h=H(), sx=W/100, sy=Hp/h, br=board.getBoundingClientRect();
+  const rect=(el,m)=>{const r=el.getBoundingClientRect();return {l:r.left-br.left-m,t:r.top-br.top-m,r:r.right-br.left+m,b:r.bottom-br.top+m};};
+  const th=tiles.querySelector('.tile').offsetHeight;
+  const taken=[...tiles.querySelectorAll('.tile,.tile .len')].map(el=>rect(el,3));
+  const hits=q=>q.l<0||q.t<0||q.r>W||q.b>Hp||taken.some(o=>q.l<o.r&&q.r>o.l&&q.t<o.b&&q.b>o.t);
+  svg.querySelectorAll('.lead').forEach(l=>l.remove());
+  const order=P.edges.map((e,k)=>k).sort((i,j)=>{const f=k=>{const e=P.edges[k];return P.nodes[e.a].r===P.nodes[e.b].r?0:P.nodes[e.a].c!==P.nodes[e.b].c?1:2;};return f(i)-f(j);});
+  for(const k of order){
+    const e=P.edges[k], a=pos(P.nodes[e.a]), b=pos(P.nodes[e.b]), el=pills.querySelector(`[data-k="${k}"]`);
+    const ax=a.x*sx, ay=a.y*sy, bx=b.x*sx, by=b.y*sy, cands=[];
+    for(const t of [.5,.4,.6,.32,.68]) cands.push([ax+(bx-ax)*t, ay+(by-ay)*t]);
+    let best=null;
+    for(const short of [false,true]){
+      el.toggleAttribute('data-short',short);
+      const w=el.offsetWidth, ph=el.offsetHeight;
+      const list=ay===by ? [cands[0],[cands[0][0],ay-th/2-ph/2-12],[cands[0][0],ay+th/2+ph/2+8]] : cands;
+      best=list.find(([x,y])=>!hits({l:x-w/2-2,t:y-ph/2-2,r:x+w/2+2,b:y+ph/2+2}));
+      if(best){ taken.push({l:best[0]-w/2-2,t:best[1]-ph/2-2,r:best[0]+w/2+2,b:best[1]+ph/2+2}); break; }
+    }
+    const [x,y]=best||cands[0];
+    if(ay===by&&y!==ay){ // label lifted off a horizontal edge: tie it back to the line
+      const l=document.createElementNS('http://www.w3.org/2000/svg','line'), ey=y<ay?y+el.offsetHeight/2:y-el.offsetHeight/2;
+      l.setAttribute('class','lead'); l.setAttribute('x1',x/sx); l.setAttribute('x2',x/sx); l.setAttribute('y1',ey/sy); l.setAttribute('y2',ay/sy); svg.append(l);
+    }
+    el.style.left=`${x/W*100}%`; el.style.top=`${y/Hp*100}%`;
+  }
+}
+new ResizeObserver(()=>{ if(!P) return; rowStep()!==RS ? renderBoard() : placePills(); }).observe(board);
+document.fonts.ready.then(placePills);
 
 function rel(e,k){
   const other=e.a===k?e.b:e.a, ow=val(other), q=`«${(ow||'?').toLocaleUpperCase('pl')}»`, me=e.a===k;
