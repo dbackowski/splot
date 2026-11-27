@@ -1,5 +1,7 @@
 # Splot
 
+**[▶ Zagraj w przeglądarce](https://dbackowski.github.io/splot/)**
+
 Logiczna łamigłówka na sieci polskich słów. Każda plansza jest generowana na bieżąco ze słownika ok. 43 tys. słów:
 uzupełnij puste pola tak, żeby zachodziło każde połączenie (anagram, ≈1 litera, zdrobnienie, dopełniacz liczby mnogiej,
 antonim, rodzaj, …). Każda wygenerowana łamigłówka ma dokładnie jedno rozwiązanie, do którego da się dojść samą dedukcją.
@@ -17,7 +19,7 @@ Otwórz http://localhost:8000/ (strona pobiera `splot-data.json`, więc trzeba j
 
 Workflow `.github/workflows/pages.yml` przy każdym pushu na `main` uruchamia `assemble.py` i publikuje
 `index.html` razem z `splot-data.json`. Jednorazowo trzeba w ustawieniach repo (Settings → Pages) ustawić
-Source na „GitHub Actions”. Gra będzie pod `https://<login>.github.io/splot/`.
+Source na „GitHub Actions”. Gra jest pod https://dbackowski.github.io/splot/.
 
 ## Struktura
 
