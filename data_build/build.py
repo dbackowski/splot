@@ -51,7 +51,16 @@ for w in nice:
         if vocab[w]>=3.3: Q.add(w)
     elif evidence(w)>=3: Q.add(w)
 print('quality nice',len(Q))
-nice=Q
+# Homographs: a rare lemma that is mostly an inflected form of a more frequent noun ("posta" = gen. of "post",
+# "kota" = gen. of "kot"). Its frequency belongs to the other word, and none of its own frequent forms
+# are unambiguous. Without this, puzzles get chains like post -> posta -> posty.
+HOMO_KEEP={'danie','białko','starcie','żarcie','weto','runo','jaskier','mol','bór','młode','tato'}  # real lemmas the rule would drop
+def own_forms(w): return {f for f,t in gen(w) if f!=w and Z(f)>=1.5 and {l for l,_ in ana(f)}=={w}}
+def shadowed(w): return any(l!=w and t.startswith('subst') and Z(l)>Z(w) for l,t in ana(w))
+homo={w for w in Q if w not in HOMO_KEEP and shadowed(w) and not own_forms(w)
+      and not any(t.split(':')[0] in ('adv','prep','conj','qub') for l,t in ana(w) if l==w)}
+print('homographs dropped',len(homo))
+nice=Q-homo
 nouns={w:noun_lemma(w) for w in nice if not isadj(w)}; nouns={w:g for w,g in nouns.items() if g}
 # DLM / MN
 for w,gs in nouns.items():

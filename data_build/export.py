@@ -2,7 +2,6 @@ import json, wordfreq
 rel=json.load(open('rel.json')); V=json.load(open('vocab.json'))
 BLOCK="""ara arka,autor autorek,baja bajeczka,baja bajka,beka beczka,bela belka,boja bójka,bor borek,brat bratek,budyń budynek,but butik,cyc cycek,czop czopek,człon członek,dar darek,dupa dupka,dusz duszek,gnój gnojek,gra gruszka,graf grafik,grosz groszek,guz guzik,gęba gąbka,hala halka,jar jarek,kanon kanonik,katol katolik,kita kitka,klata klatka,kler kleryk,klin klinik,kod kodek,kola kolka,komora komórka,kora korka,kota kotka,kur kurek,kuzyna kuzynka,kół kołek,lin linek,maca macka,mag magik,maja majka,mara marka,masa maseczka,masa maska,mata matka,mazur mazurek,meta metka,mnich mniszek,mrok mroczek,męka mączka,nauka nauczka,obrzęd obrządek,odłam odłamek,pac paczek,paka paczka,pal paluszek,pan panek,papa papka,para parka,pała pałka,pała pałeczka,pięta piątka,piła piłka,piła piłeczka,pion pionek,płacz płaczek,płata płatka,proba próbka,próba próbka,prom promyk,przód przodek,pudel pudelek,pęk pączek,robota robótka,rola rolka,róż rożek,seta setka,siła siłka,sit sitek,skok skoczek,spis spisek,sprawa sprawka,spód spodek,stan stanik,sznura sznurka,szopa szopka,sztuka sztuczka,szyba szybka,szyna szynka,sąsiad sąsiadek,takt taktyk,tara tarka,tlen tlenek,ton tonik,tur turek,tyka tyczka,tłum tłumik,ustawa ustawka,waga ważka,wiece wieczko,wierch wierszyk,wróg wróżek,wymowa wymówka,wypad wypadek,wyrzut wyrzutek,występ występek,wóda wódka,wójt wojtek,zad zadek,zastawa zastawka,łat łatek,łup łupek,ziom ziomek,tył tyłek,tył tyłeczek,tyłek tyłeczek,dziad dziadek,czara czarka,potrawa potrawka,poprawa poprawka,wyprawa wyprawka,zabawa zabawka,wnuka wnuczka,dąbrowa dąbrówka,klata klatka,księga książka,morda mordka,wór woreczek,wór worek,kawał kawałek,karta kartka,robak robaczek"""
 B={tuple(p.split()) for p in BLOCK.split(',')}
-rel['ZDR']=[p for p in rel['ZDR'] if tuple(p) not in B]
 vocab=dict(V['vocab']); nice=set(V['nice'])
 # ---- Słowosieć (plWordNet 4.5)
 import re, morfeusz2 as _m
@@ -58,6 +57,7 @@ for w in sorted(nice):
     for g in gs:
         if g[2].startswith('adj:sg:nom') and g[2].endswith(':com') and 'm1' in g[2] and OK.match(g[0]) and Zf(g[0])>=2.0: rel['STW'].append([w,g[0]])
 for t in rel: rel[t]=sorted({tuple(p) for p in rel[t]})
+rel['ZDR']=[p for p in rel['ZDR'] if p not in B]  # after plWN merge, so BLOCK covers Słowosieć pairs too
 print('after plWN',{k:len(v) for k,v in rel.items()})
 import random; random.seed(3)
 for k in ('STW','SYN','HIP'): print(k, random.sample(rel[k],min(18,len(rel[k]))))

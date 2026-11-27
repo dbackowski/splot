@@ -19,7 +19,12 @@ Polska gra logiczna z siecią słów (teksty interfejsu są po polsku; z użytko
 - Po edycji `web/page.html` lub `web/engine.js` uruchom `python3 web/assemble.py`, żeby przebudować `splot.html`.
 - Zmiany w generatorze sprawdzaj przez `node web/test_generator.js` (patrz na porażki, czasy, rozkład typów, jakość przykładów).
 - Poprawki jakości danych (złe zdrobnienia, dziwne synonimy, obraźliwe słowa) są w `data_build/build.py` (BAD_ROOTS,
-  ręczna lista ZEN) i `data_build/export.py` (lista BLOCK dla ZDR, progi i filtry Słowosieci); potem uruchom ponownie `export.py`.
+  ręczna lista ZEN, filtr homografów HOMO/HOMO_KEEP) i `data_build/export.py` (lista BLOCK dla ZDR, progi i filtry Słowosieci);
+  potem uruchom ponownie `export.py`. Środowisko: `morfeusz2` wymaga Pythona ≥3.10 (`python3.12 -m venv data_build/venv`).
+- Po każdej zmianie danych uruchom `node web/test_data.js` (musi przejść). Każdy zgłoszony błąd danych (złe słowo/para,
+  np. „post → posta → posty” z łamigłówki 2-bvg6te) dopisz do BAD, a słowa, które poprawka mogłaby przypadkiem wyciąć, do GOOD.
+- Przy zmianie filtrów porównaj stare i nowe `vocab.json`/`splot-data.json` (lista usuniętych słów i par) i przejrzyj ją,
+  zanim zapiszesz wynik – reguły na Morfeuszu łatwo wycinają prawdziwe słowa (np. „muzyk” to też D. lm. od „muzyka”).
 
 ## Znane słabe punkty / pomysły
 - Niektóre synonimy ze Słowosieci to bliskoznaczniki (np. minuta = sekunda); przydałaby się edytowalna lista blokad.
