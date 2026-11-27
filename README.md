@@ -6,6 +6,8 @@ antonim, rodzaj, …). Każda wygenerowana łamigłówka ma dokładnie jedno roz
 
 **[▶ Zagraj w przeglądarce](https://dbackowski.github.io/splot/)**
 
+![Splot – częściowo rozwiązana łamigłówka](docs/screenshot.png)
+
 ## Gra lokalnie
 
 ```bash
@@ -24,6 +26,7 @@ Otwórz http://localhost:8000/ (strona pobiera `splot-data.json`, więc trzeba j
 | `web/splot-data.json` | Zbudowany słownik i relacje (wynik `data_build/export.py`). |
 | `web/assemble.py` | Buduje `splot.html` (do publikacji) i `index.html` (lokalnie i na GitHub Pages). |
 | `web/test_generator.js` | `node web/test_generator.js` – generuje po 60 łamigłówek na poziom, wypisuje przykłady, czasy i liczbę połączeń każdego typu. |
+| `docs/screenshot.sh` | Odtwarza `docs/screenshot.png` (zrzut do README) w Chrome bez okna. |
 | `data_build/` | Skrypty Pythona, które tworzą `splot-data.json`. |
 
 ## Przebudowa danych
