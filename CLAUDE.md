@@ -32,3 +32,6 @@ Polska gra logiczna z siecią słów (teksty interfejsu są po polsku; z użytko
 - Niektóre synonimy ze Słowosieci to bliskoznaczniki (np. minuta = sekunda); przydałaby się edytowalna lista blokad.
 - Rymy są ograniczone do 2 na łamigłówkę; trudność można by mierzyć liczbą kroków propagacji.
 - Tylko 37 stopni wyższych i brak typu „młode zwierzęcia” (za mało par po filtrowaniu).
+- Powtarzalność: na 1200 łamigłówek ~2800 różnych słów, najczęstsze (okres, pora) w ~3,5% plansz – to węzły z wieloma
+  relacjami. Ważenie wyboru słów przez 1/(1+stopień)^p (też tylko dla słowa startowego) NIE pomaga: mniej różnych słów,
+  pojawiają się nowe skupiska (stąd/skąd/dokąd). Słowa o małym stopniu kończą się ślepym zaułkiem.

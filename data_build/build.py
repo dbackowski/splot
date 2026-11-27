@@ -6,7 +6,9 @@ BAD_ROOTS=['kurw','chuj','huj','pierdol','jeba','jebi','pizd','cip','kutas','fiu
 # words removed from the dictionary entirely: the common-noun reading exists in SGJP, but the frequency
 # comes from a name or another sense players won't think of
 BAD_WORDS={'mona',   # koczkodan mona; frequency is the name Mona
-           'star','cover'}  # English ("cover" = cover version, "Star" trucks), gave star -> stary, cover -> kawałek
+           'star','cover',  # English ("cover" = cover version, "Star" trucks), gave star -> stary, cover -> kawałek
+           'for','ford',  # English / brand (review of the 300 most frequent puzzle words)
+           'dna'}  # reads as DNA; stays reachable as plural of dno (MN dno -> dna), just never a base form
 def clean(w): return not any(w.startswith(b) or b in w for b in BAD_ROOTS[:12]) and not any(w.startswith(b) for b in BAD_ROOTS)
 def ana(w):
     out=[]
@@ -70,7 +72,11 @@ print('homographs dropped',len(homo))
 # Drops feminine/neuter adjective forms (nowa, piękne), surnames and places (duda, lublin), English (king, got),
 # rare homographs, and names that are mostly written capitalized (Mona, Marek, Warszawa vs mona, marek, warszawa).
 KW=json.load(open('kwjp_lemma.json'))
-def corpus_ok(w): return KW.get(w,0)>=0.3 and KW.get(w[0].upper()+w[1:],0)<=3*KW.get(w,0)
+# Function words and adverbs need more: rare ones are archaic, slang or English (prze, gwoli, tudzież; git, cool, offline).
+def min_ipm(w):
+    cls={t.split(':')[0] for l,t in ana(w) if l==w}
+    return 5 if cls&{'prep','conj','comp','qub'} else 1 if 'adv' in cls else 0.3
+def corpus_ok(w): return KW.get(w,0)>=min_ipm(w) and KW.get(w[0].upper()+w[1:],0)<=3*KW.get(w,0)
 rare={w for w in Q-homo if w not in KEEP and not corpus_ok(w)}
 print('corpus check dropped',len(rare))
 nice=Q-homo-rare

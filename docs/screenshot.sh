@@ -3,8 +3,8 @@
 # Usage: docs/screenshot.sh        (needs Google Chrome; set CHROME=... if it lives elsewhere)
 # If a data change alters the puzzle for CODE, pick another code and update FILL (words to type in) and TIP.
 set -euo pipefail
-CODE=2-ptak                # <level>-<seed>
-FILL="lato zima sezon"     # answers already typed in (must be open tiles of this puzzle)
+CODE=2-woda                # <level>-<seed>
+FILL="humor strój radości"  # answers already typed in (must be open tiles of this puzzle)
 TIP=${TIP-}                # optionally open the explanation of the first edge of this type (e.g. TIP=HIP)
 W=1200; H=860
 CHROME=${CHROME:-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}

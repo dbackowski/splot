@@ -7,7 +7,7 @@ const d = JSON.parse(require('fs').readFileSync(__dirname + '/splot-data.json', 
 const BAD = [
   'nice posta', 'MN posta posty', 'DLM posta post',   // "posta" is really gen. of "post", not a lemma (2-bvg6te)
   'nice kota', 'nice gościa', 'nice wiersza', 'nice bracia',   // same homograph rule (build.py HOMO)
-  'word star', 'word cover', 'ZEN mały mała', 'ZEN kary kara', 'ZEN potwór potwora',   // BAD_WORDS, ZEN form filter
+  'word star', 'word cover', 'word for', 'word ford', 'nice dna', 'nice prze', 'nice tudzież', 'nice cool', 'ZEN mały mała', 'ZEN kary kara', 'ZEN potwór potwora',   // BAD_WORDS, ZEN form filter
   'nice warszawa', 'nice marek', 'nice nowa', 'nice duda', 'nice king',   // KWJP corpus check: names, adj. forms, English
   'word mona',   // a name, not a word players know (2-readme: żona ≈ mona); build.py BAD_WORDS
   'ZDR woda wódka', 'ZDR piła piłka', 'ZDR karta kartka', 'ZDR sprawa sprawka',  // export.py BLOCK
@@ -18,7 +18,7 @@ const GOOD = [
   'ZDR kot kotek', 'ZEN kot kotka', 'ZEN król królowa', 'ZEN aktor aktorka', 'ZEN brat siostra', 'ZEN kochanek kochanka', 'ZEN wnuczek wnuczka', 'DOK pisać napisać',
   // real lemmas that look like forms of other words; must survive the automatic filters (build.py KEEP)
   'nice muzyk', 'nice polityk', 'nice danie', 'nice białko', 'nice bór', 'nice młode', 'HIP bór las', 'SYN ojciec tato',
-  'nice łódź', 'nice żółtek', 'nice mania', 'nice toyota', 'nice but',   // survive the KWJP check (KEEP / lowercase use)
+  'nice łódź', 'nice żółtek', 'nice przed', 'nice oraz', 'nice port', 'nice spot', 'nice rock', 'MN dno dna', 'nice mania', 'nice toyota', 'nice but',   // survive the KWJP check (KEEP / lowercase use)
 ];
 
 const words = d.words.split('\n'), idx = new Map(words.map((w, i) => [w, i]));
