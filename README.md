@@ -1,12 +1,14 @@
 # Splot
 
-Logiczna łamigłówka na sieci polskich słów. Każda plansza jest generowana na bieżąco ze słownika ok. 43 tys. słów:
+Logiczna łamigłówka na sieci polskich słów.
+
+![Splot – częściowo rozwiązana łamigłówka](docs/screenshot.png)
+
+Każda plansza jest generowana na bieżąco ze słownika ok. 43 tys. słów:
 uzupełnij puste pola tak, żeby zachodziło każde połączenie (anagram, ≈1 litera, zdrobnienie, dopełniacz liczby mnogiej,
 antonim, rodzaj, …). Każda wygenerowana łamigłówka ma dokładnie jedno rozwiązanie, do którego da się dojść samą dedukcją.
 
 **[▶ Zagraj w przeglądarce](https://dbackowski.github.io/splot/)**
-
-![Splot – częściowo rozwiązana łamigłówka](docs/screenshot.png)
 
 ## Gra lokalnie
 
