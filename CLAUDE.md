@@ -21,7 +21,8 @@ Polska gra logiczna z siecią słów (teksty interfejsu są po polsku; z użytko
   Generator musi dawać tę samą łamigłówkę w Node i w przeglądarce: nie wywołuj `R()` w komparatorze `sort` (wynik zależy
   od implementacji sortowania w silniku JS) – najpierw wylosuj klucze albo tasuj Fisherem–Yatesem.
 - Poprawki jakości danych (złe zdrobnienia, dziwne synonimy, obraźliwe słowa) są w `data_build/build.py` (BAD_ROOTS,
-  ręczna lista ZEN, BAD_WORDS, filtr homografów i sprawdzenie w korpusie KWJP – `kwjp_lemma.json` z `kwjp.py` – z wyjątkami w KEEP) i `data_build/export.py` (lista BLOCK dla ZDR, progi i filtry Słowosieci);
+  ręczna lista ZEN, BAD_WORDS, filtr homografów i sprawdzenie w korpusie KWJP – `kwjp_lemma.json` z `kwjp.py` – z wyjątkami w KEEP) i `data_build/export.py` (BLOCK dla ZDR, BLOCK_REL – ręcznie przejrzane złe pary dowolnego typu, HIP_GENERAL – zbyt ogólne
+  słowa nadrzędne, filtr części mowy z `kwjp_pos.json`, progi Słowosieci);
   potem uruchom ponownie `export.py`. Środowisko: `morfeusz2` wymaga Pythona ≥3.10 (`python3.12 -m venv data_build/venv`).
 - Po każdej zmianie danych uruchom `node web/test_data.js` (musi przejść). Każdy zgłoszony błąd danych (złe słowo/para,
   np. „post → posta → posty” z łamigłówki 2-bvg6te) dopisz do BAD, a słowa, które poprawka mogłaby przypadkiem wyciąć, do GOOD.
@@ -29,7 +30,8 @@ Polska gra logiczna z siecią słów (teksty interfejsu są po polsku; z użytko
   zanim zapiszesz wynik – reguły na Morfeuszu łatwo wycinają prawdziwe słowa (np. „muzyk” to też D. lm. od „muzyka”).
 
 ## Znane słabe punkty / pomysły
-- Niektóre synonimy ze Słowosieci to bliskoznaczniki (np. minuta = sekunda); przydałaby się edytowalna lista blokad.
+- Słowosieć łączy znaczenia, a gracz widzi słowa: pary dla rzadkiego znaczenia (ciało = organ) blokuje BLOCK_REL; przy
+  przeglądzie patrz na pary, które łamigłówki faktycznie używają (po zmianie danych pojawiają się nowe).
 - Rymy są ograniczone do 2 na łamigłówkę; trudność można by mierzyć liczbą kroków propagacji.
 - Tylko 37 stopni wyższych i brak typu „młode zwierzęcia” (za mało par po filtrowaniu).
 - Powtarzalność: na 1200 łamigłówek ~2800 różnych słów, najczęstsze (okres, pora) w ~3,5% plansz – to węzły z wieloma

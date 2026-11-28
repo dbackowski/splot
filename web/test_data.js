@@ -11,14 +11,21 @@ const BAD = [
   'nice warszawa', 'nice marek', 'nice nowa', 'nice duda', 'nice king',   // KWJP corpus check: names, adj. forms, English
   'word mona',   // a name, not a word players know (2-readme: żona ≈ mona); build.py BAD_WORDS
   'ZDR woda wódka', 'ZDR piła piłka', 'ZDR karta kartka', 'ZDR sprawa sprawka',  // export.py BLOCK
+  'SYN brać bractwo', 'HIP zbyt sprzedaż', 'HIP mały chłopak', 'HIP dzisiaj doba',   // export.py part-of-speech filter
+  'HIP zero ilość', 'HIP rok pora', 'HIP żart uczynek', 'HIP waga cecha',   // export.py HIP_GENERAL
 ];
+// every hand-reviewed bad pair in export.py BLOCK_REL ("TYPE a b"; SYN/ANT both ways) must stay out too
+const blockRel = (require('fs').readFileSync(__dirname + '/../data_build/export.py', 'utf8').match(/BLOCK_REL="""([^]*?)"""/) || [, ''])[1]
+  .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+for (const l of blockRel) { const [t, a, b] = l.split(' '); BAD.push(l); if (t === 'SYN' || t === 'ANT') BAD.push(`${t} ${b} ${a}`); }
 const GOOD = [
   'word żona', 'nice post', 'nice kot', 'nice matka', 'nice pisać',
   'MN post posty', 'DLM post postów', 'MN kot koty', 'DLM matka matek',
   'ZDR kot kotek', 'ZEN kot kotka', 'ZEN król królowa', 'ZEN aktor aktorka', 'ZEN brat siostra', 'ZEN kochanek kochanka', 'ZEN wnuczek wnuczka', 'DOK pisać napisać',
   // real lemmas that look like forms of other words; must survive the automatic filters (build.py KEEP)
   'nice muzyk', 'nice polityk', 'nice danie', 'nice białko', 'nice bór', 'nice młode', 'HIP bór las', 'SYN ojciec tato',
-  'nice łódź', 'nice żółtek', 'nice przed', 'nice oraz', 'nice port', 'nice spot', 'nice rock', 'MN dno dna', 'nice mania', 'nice toyota', 'nice but',   // survive the KWJP check (KEEP / lowercase use)
+  'nice łódź', 'nice żółtek', 'nice przed', 'nice oraz', 'nice port', 'nice spot', 'nice rock', 'MN dno dna', 'nice mania', 'nice toyota', 'nice but',
+  'ANT lewo prawo', 'HIP młode zwierzę', 'SYN autor twórca', 'ANT dzień noc', 'HIP dom budynek', 'HIP lato sezon',   // good SYN/ANT/HIP the filters must keep   // survive the KWJP check (KEEP / lowercase use)
 ];
 
 const words = d.words.split('\n'), idx = new Map(words.map((w, i) => [w, i]));

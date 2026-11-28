@@ -47,7 +47,8 @@ https://clarin-pl.eu/dspace/handle/11321/834 do `data_build/plwn/wn.zip`, a pote
 python3 parse.py     # strumieniowo czyta zrzut MySQL -> plwn/*.tsv
 python3 extract.py   # -> plwn/plwn_rel.json
 ```
-`kwjp_lemma.json` (częstości lematów z KWJP) odtwarza `./venv/bin/python kwjp.py` (pobiera ok. 3 MB).
+`kwjp_lemma.json` i `kwjp_pos.json` (częstości lematów z KWJP, też z podziałem na części mowy) odtwarza
+`./venv/bin/python kwjp.py` (pobiera ok. 3 MB).
 Po każdej zmianie danych: `node web/test_data.js`.
 
 ## Źródła danych i licencje
