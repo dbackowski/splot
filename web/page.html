@@ -403,12 +403,17 @@ $('#bCopy').addEventListener('click',async()=>{
 $('#bHint').addEventListener('click',()=>{
   const s=st(); if(s.solved) return;
   const wrong=k=>!P.givens.includes(k)&&val(k)!==P.solution[k];
-  const k=(sel!==null&&wrong(sel))?sel:P.nodes.map((n,k)=>k).find(wrong); if(k===undefined) return;
+  // the solution is unique, so a typed word that doesn't start the solution is a mistake even when its own links hold
+  // (UGRA fits "GRA +1 litera" but the answer is GÓRA): fix those first, or hints fill other tiles that can never fit
+  const typo=k=>wrong(k)&&!P.solution[k].startsWith(val(k));
+  const all=P.nodes.map((n,k)=>k), was=sel;
+  const k=[sel,...all].find(k=>k!==null&&typo(k)) ?? ((sel!==null&&wrong(sel))?sel:all.find(wrong)); if(k===undefined) return;
+  const elsewhere=was!==null&&k!==was&&typo(k);
   const w=P.solution[k], v=val(k); let i=0; while(i<v.length&&v[i]===w[i]) i++;
   s.vals[k]=w.slice(0,i+1); s.hints++; s.started=true; save();
   const inp=inputFor(k); if(inp) inp.value=s.vals[k];
   sel=k; update(); if(!st().solved) inputFor(k)?.focus();
-  say(`Odkryto literę ${i+1}.`);
+  say(elsewhere?`Najpierw popraw błąd w innym słowie. Odkryto w nim literę ${i+1}.`:`Odkryto literę ${i+1}.`);
 });
 $('#bCheck').addEventListener('click',()=>{
   const s=st(); s.checks++; save();
