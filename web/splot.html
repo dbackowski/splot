@@ -302,10 +302,39 @@ footer{color:var(--muted);font-size:13px;max-width:75ch}
     return { D, unique };
   }
 
+  // Player model: each round fills every word that its filled neighbours alone pin down (tiles show word lengths).
+  // chain counts rounds where nothing followed directly, so the player had to reason over empty neighbours.
+  function steps(X, P, givens) {
+    const n = P.nodes.length, known = new Map(givens.map(g => [g, P.nodes[g].i]));
+    let rounds = 0, chain = 0;
+    while (known.size < n) {
+      rounds++;
+      const add = [];
+      for (let x = 0; x < n; x++) {
+        if (known.has(x)) continue;
+        const len = X.words[P.nodes[x].i].length; let S = null;
+        for (const e of P.edges) {
+          const y = e.a === x ? e.b : e.b === x ? e.a : -1;
+          if (y < 0 || !known.has(y)) continue;
+          S = new Set(neigh(X, e.t, known.get(y), e.a === y ? 'f' : 'b').filter(j => X.words[j].length === len && (!S || S.has(j))));
+        }
+        if (S && S.size === 1) add.push([x, [...S][0]]);
+      }
+      if (!add.length) {
+        chain++;
+        propagate(X, P, [...known.keys()]).D.forEach((d, k) => { if (!known.has(k) && d && d.size === 1) add.push([k, [...d][0]]); });
+        if (!add.length) return { rounds, chain: Infinity };
+      }
+      for (const [k, v] of add) known.set(k, v);
+    }
+    return { rounds, chain };
+  }
+
   const LEVELS = {
-    1: { name: 'Łatwy', nodes: [6, 7], loops: 0, rank: 6000, givens: 3, rows: 3 },
+    // chain: 0 = every word follows directly from filled neighbours, 1 = some step needs chain reasoning (see steps())
+    1: { name: 'Łatwy', nodes: [6, 7], loops: 0, rank: 6000, givens: 3, rows: 3, chain: 0 },
     2: { name: 'Średni', nodes: [7, 8], loops: 1, rank: 12000, givens: 3, rows: 4 },
-    3: { name: 'Trudny', nodes: [8, 10], loops: 2, rank: 22000, givens: 3, rows: 4 },
+    3: { name: 'Trudny', nodes: [8, 10], loops: 2, rank: 22000, givens: 3, rows: 4, chain: 1 },
   };
   const COLS = 3;
 
@@ -416,6 +445,17 @@ footer{color:var(--muted);font-size:13px;max-width:75ch}
       if (!res.unique) continue;
       // sanity: solution inside domains
       if (!res.D.every((d, k) => d.has(nodes[k].i))) continue;
+      if (L.chain !== undefined) {
+        let h = steps(X, P, givens);
+        if (!L.chain && h.chain) {  // easy: one more given where it removes the chain step, starting at a random node
+          const o = Math.floor(R() * nodes.length);
+          for (let k = 0; k < nodes.length && h.chain; k++) {
+            const g = (o + k) % nodes.length; if (givens.includes(g)) continue;
+            const h2 = steps(X, P, [...givens, g]); if (!h2.chain) { givens.push(g); h = h2; }
+          }
+        }
+        if (!h.chain !== !L.chain && attempt < tmax * .7) continue;
+      }
       P.givens = givens; P.attempts = attempt + 1;
       P.solution = nodes.map(n => X.words[n.i]);
       return P;
@@ -423,7 +463,7 @@ footer{color:var(--muted);font-size:13px;max-width:75ch}
     return null;
   }
 
-  const api = { TYPES, LEVELS, buildIndex, neigh, holds, generate, propagate, rng };
+  const api = { TYPES, LEVELS, buildIndex, neigh, holds, generate, propagate, steps, rng };
   if (typeof module !== 'undefined') module.exports = api; else root.Splot = api;
 })(typeof self !== 'undefined' ? self : this);
 

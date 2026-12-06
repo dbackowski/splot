@@ -35,7 +35,10 @@ Polska gra logiczna z siecią słów (teksty interfejsu są po polsku; z użytko
   pojawiają się nowe, więc przegląd powtarzaj, aż lista będzie czysta).
 - DOK pochodzi tylko z relacji ASP Słowosieci plus krótka lista DOK_CUR w `build.py`. Reguła „przedrostek + czasownik”
   dawała ~400 par zmieniających znaczenie (pisać → podpisać, móc → pomóc) i została usunięta.
-- Rymy są ograniczone do 2 na łamigłówkę; trudność można by mierzyć liczbą kroków propagacji.
+- Rymy są ograniczone do 2 na łamigłówkę.
+- Trudność: `steps()` w `engine.js` modeluje gracza (w każdej rundzie wpisuje słowa wynikające wprost z wypełnionych
+  sąsiadów; `chain` = rundy, w których trzeba rozumować łańcuchowo). Łatwy ma `chain: 0` (w razie potrzeby generator
+  dokłada podane słowo), Trudny `chain: 1`, Średni bez wymagań. Dalszy krok: ocena z liczby kandydatów, typów i rzadkości słów.
 - Tylko 37 stopni wyższych i brak typu „młode zwierzęcia” (za mało par po filtrowaniu).
 - Rozkład typów ogranicza liczba par, nie wagi w TYPES: ZEN, STW, WSP, ZDR ma ~1% słów. Dlatego słowo pochodne
   typów `der` (ZDR, ZEN, STW) może mieć rangę do 3× limitu poziomu. Preferowanie przy wzroście słów z rzadkimi
