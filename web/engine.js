@@ -7,15 +7,15 @@
     SWP: { full: '≈1 litera', short: '≈1 lit.', dir: 0, lex: 0, w: 2 },
     RYM: { full: 'rym', short: 'rym', dir: 0, lex: 0, w: 0.7 },
     ZAW: { full: 'ukryte w', short: 'ukr.', dir: 1, lex: 0, w: 0.7 },
-    ZDR: { full: 'zdrobnienie', short: 'zdrob.', dir: 1, lex: 1, w: 4 },
+    ZDR: { full: 'zdrobnienie', short: 'zdrob.', dir: 1, lex: 1, w: 4, der: 1 },
     MN:  { full: 'l. mnoga', short: 'l.mn.', dir: 1, lex: 1, w: 2 },
     DLM: { full: 'D. lm.', short: 'D.lm.', dir: 1, lex: 1, w: 3 },
-    ZEN: { full: 'odp. żeński', short: 'żeń.', dir: 1, lex: 1, w: 5 },
+    ZEN: { full: 'odp. żeński', short: 'żeń.', dir: 1, lex: 1, w: 5, der: 1 },
     DOK: { full: 'dokonany', short: 'dok.', dir: 1, lex: 1, w: 3 },
     SYN: { full: 'synonim', short: 'syn.', dir: 0, lex: 1, w: 4 },
     ANT: { full: 'antonim', short: 'ant.', dir: 0, lex: 1, w: 5 },
     HIP: { full: 'rodzaj', short: 'rodz.', dir: 1, lex: 1, w: 3 },
-    STW: { full: 'st. wyższy', short: 'st.w.', dir: 1, lex: 1, w: 4 },
+    STW: { full: 'st. wyższy', short: 'st.w.', dir: 1, lex: 1, w: 4, der: 1 },
   };
 
   function push(m, k, v) { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]); }
@@ -129,7 +129,9 @@
   function generate(X, seed, level, opts = {}) {
     const L = LEVELS[level]; const R = rng(seed + ':' + level);
     const pick = a => a[Math.floor(R() * a.length)];
-    const okWord = (j, t) => j < L.rank && X.words[j].length <= 8 && (X.words[j].length > 3 || j < 2500) &&
+    // der types: the "to" word is easy to guess from the "from" word (kot -> kotek, lekarz -> lekarka), so it may be
+    // rarer; within the plain rank limit there are only ~10 such pairs per type at level 1
+    const okWord = (j, t, far) => j < L.rank * (far ? 3 : 1) && X.words[j].length <= 8 && (X.words[j].length > 3 || j < 2500) &&
       (TYPES[t || 'ANA'].lex ? X.nice[j] !== '0' : X.nice[j] === '2');
     const family = (a, b) => { if (X.lem[a] === X.lem[b]) return true; const A = X.words[a], B = X.words[b]; let p = 0; while (p < A.length && A[p] === B[p]) p++; return p >= 4 && Math.min(A.length, B.length) >= 5; };
     const fine = (t, a, b) => TYPES[t].lex || (!family(a, b) && (t !== 'RYM' || (X.nice[a] === '2' && X.nice[b] === '2')));
@@ -153,35 +155,45 @@
       const tnames = Object.keys(TYPES);
       let stuck = 0;
       while (nodes.length < target && stuck < 60) {
-        const u = Math.floor(R() * nodes.length); const U = nodes[u];
-        const free = [];
-        for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
-          const q = [U.c + dc, U.r + dr];
-          if (q[0] < 0 || q[0] >= COLS || q[1] < 0 || q[1] >= rows || cellOf.has(q + '')) continue;
-          if (!canLink([U.c, U.r], q)) continue;
-          free.push(q);
-        }
-        if (!free.length) { stuck++; continue; }
-        // prefer orthogonal cells. Draw the random keys first: a comparator that calls R() makes the result depend on
-        // the engine's sort internals, and Node and browsers then generate different puzzles for the same code.
-        const key = free.map(p => (p[0] !== U.c && p[1] !== U.r) + (R() - .5) * 1.2);
-        const cell = free[key.indexOf(Math.min(...key))];
-        // weighted type order, penalise repeats
+        // nodes that still have a free neighbouring cell, in random order (Fisher–Yates)
+        const grow = [];
+        nodes.forEach((U, u) => {
+          const free = [];
+          for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+            const q = [U.c + dc, U.r + dr];
+            if (q[0] < 0 || q[0] >= COLS || q[1] < 0 || q[1] >= rows || cellOf.has(q + '')) continue;
+            if (!canLink([U.c, U.r], q)) continue;
+            free.push(q);
+          }
+          if (free.length) grow.push([u, free]);
+        });
+        if (!grow.length) break;
+        for (let k = grow.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [grow[k], grow[j]] = [grow[j], grow[k]]; }
+        // weighted type order, penalise repeats. Each type is tried on every node before the next type: lexical types
+        // exist for few words (DOK, SYN, ANT ~5%), so trying only one random node let the common types (SWP, RYM, MN) win.
         const order = tnames.map(t => [t, TYPES[t].w * R() / (1 + 2 * (typeCount[t] || 0))]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
         let placed = false;
         for (const t of order) {
           if (t === 'RYM' && (typeCount.RYM || 0) >= 2) continue;
-          const dirs = TYPES[t].dir ? (R() < .5 ? ['f', 'b'] : ['b', 'f']) : ['f'];
-          for (const side of dirs) {
-            let cands = neigh(X, t, U.i, side).filter(j => okWord(j, t) && !used.has(j) && fine(t, U.i, j));
-            if (t === 'RYM') cands = cands.filter(j => j < L.rank / 2);
-            if (!cands.length) continue;
-            const v = pick(cands);
-            const vi = nodes.length;
-            nodes.push({ i: v, c: cell[0], r: cell[1] }); used.add(v); cellOf.set(cell + '', vi);
-            edges.push(side === 'f' ? { a: u, b: vi, t } : { a: vi, b: u, t });
-            markLink([U.c, U.r], cell); typeCount[t] = (typeCount[t] || 0) + 1;
-            placed = true; break;
+          for (const [u, free] of grow) {
+            const U = nodes[u];
+            const dirs = TYPES[t].dir ? (R() < .5 ? ['f', 'b'] : ['b', 'f']) : ['f'];
+            for (const side of dirs) {
+              let cands = neigh(X, t, U.i, side).filter(j => okWord(j, t, side === 'f' && TYPES[t].der) && !used.has(j) && fine(t, U.i, j));
+              if (t === 'RYM') cands = cands.filter(j => j < L.rank / 2);
+              if (!cands.length) continue;
+              // prefer orthogonal cells. Draw the random keys first: a comparator that calls R() makes the result depend on
+              // the engine's sort internals, and Node and browsers then generate different puzzles for the same code.
+              const key = free.map(p => (p[0] !== U.c && p[1] !== U.r) + (R() - .5) * 1.2);
+              const cell = free[key.indexOf(Math.min(...key))];
+              const v = pick(cands);
+              const vi = nodes.length;
+              nodes.push({ i: v, c: cell[0], r: cell[1] }); used.add(v); cellOf.set(cell + '', vi);
+              edges.push(side === 'f' ? { a: u, b: vi, t } : { a: vi, b: u, t });
+              markLink([U.c, U.r], cell); typeCount[t] = (typeCount[t] || 0) + 1;
+              placed = true; break;
+            }
+            if (placed) break;
           }
           if (placed) break;
         }

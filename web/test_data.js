@@ -10,7 +10,7 @@ const BAD = [
   'word star', 'word cover', 'word for', 'word ford', 'nice dna', 'nice prze', 'nice tudzież', 'nice cool', 'ZEN mały mała', 'ZEN kary kara', 'ZEN potwór potwora',   // BAD_WORDS, ZEN form filter
   'nice warszawa', 'nice marek', 'nice nowa', 'nice duda', 'nice king',   // KWJP corpus check: names, adj. forms, English
   'word mona',   // a name, not a word players know (2-readme: żona ≈ mona); build.py BAD_WORDS
-  'ZDR woda wódka', 'ZDR piła piłka', 'ZDR karta kartka', 'ZDR sprawa sprawka',  // export.py BLOCK
+  'ZDR woda wódka', 'ZDR piła piłka', 'ZDR karta kartka', 'ZDR sprawa sprawka', 'ZDR dom domina', 'ZDR król królik', 'ZDR baran kożuch', 'ZDR litr literek', 'ZDR sieć siatka', 'ZDR kanapa kanapka',  // export.py BLOCK
   'SYN brać bractwo', 'HIP zbyt sprzedaż', 'HIP mały chłopak', 'HIP dzisiaj doba',   // export.py part-of-speech filter
   'HIP zero ilość', 'HIP rok pora', 'HIP żart uczynek', 'HIP waga cecha',   // export.py HIP_GENERAL
 ];
