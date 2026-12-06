@@ -31,7 +31,10 @@ Polska gra logiczna z siecią słów (teksty interfejsu są po polsku; z użytko
 
 ## Znane słabe punkty / pomysły
 - Słowosieć łączy znaczenia, a gracz widzi słowa: pary dla rzadkiego znaczenia (ciało = organ) blokuje BLOCK_REL; przy
-  przeglądzie patrz na pary, które łamigłówki faktycznie używają (po zmianie danych pojawiają się nowe).
+  przeglądzie patrz na pary, które łamigłówki faktycznie używają: `node web/used_pairs.js [TYP …]` (po zmianie danych
+  pojawiają się nowe, więc przegląd powtarzaj, aż lista będzie czysta).
+- DOK pochodzi tylko z relacji ASP Słowosieci plus krótka lista DOK_CUR w `build.py`. Reguła „przedrostek + czasownik”
+  dawała ~400 par zmieniających znaczenie (pisać → podpisać, móc → pomóc) i została usunięta.
 - Rymy są ograniczone do 2 na łamigłówkę; trudność można by mierzyć liczbą kroków propagacji.
 - Tylko 37 stopni wyższych i brak typu „młode zwierzęcia” (za mało par po filtrowaniu).
 - Rozkład typów ogranicza liczba par, nie wagi w TYPES: ZEN, STW, WSP, ZDR ma ~1% słów. Dlatego słowo pochodne

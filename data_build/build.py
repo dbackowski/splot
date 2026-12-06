@@ -131,15 +131,12 @@ CUR="byk krowa,kogut kura,koń klacz,ogier klacz,baran owca,kot kotka,lis lisica
 for pr in CUR.split(','):
     a,b=pr.split()
     if a!=b and OK.match(a) and OK.match(b) and Z(a)>=2 and Z(b)>=2: rel['ZEN'].add((a,b))
-# DOK
-PREF=['na','z','s','ze','po','prze','wy','za','u','o','do','roz','od','przy','w','ob','pod']
-infs={w:[t for l,t in ana(w) if l==w] for w in nice}
-imperf=[w for w,ts in infs.items() if any(t=='inf:imperf' for t in ts) and vocab.get(w,0)>=3.0]
-for w in imperf:
-    for p in PREF:
-        c=p+w
-        if not OK.match(c): continue
-        if any(l==c and t=='inf:perf' for l,t in ana(c)) and Z(c)>=2.3: rel['DOK'].add((w,c))
+# DOK: pure aspect pairs come from Słowosieć (export.py, ASP). A "prefix + verb" rule here gave ~400 pairs that change
+# the meaning (pisać -> podpisać, stać -> dostać, móc -> pomóc), so only these curated pairs missing from ASP are added.
+DOK_CUR="czuć poczuć,cieszyć ucieszyć,karać ukarać,kochać pokochać,całować pocałować,ufać zaufać,wierzyć uwierzyć,wątpić zwątpić,podobać spodobać,starać postarać,modlić pomodlić,kłamać skłamać,leczyć wyleczyć,budzić obudzić,łamać złamać,myć umyć,pić wypić,płacić zapłacić,pytać zapytać,czekać poczekać,jechać pojechać,liczyć policzyć,chwalić pochwalić,dzielić podzielić,łączyć połączyć,palić spalić,tracić stracić,kraść ukraść,rosnąć urosnąć,piec upiec"
+for pr in DOK_CUR.split(','):
+    w,c=pr.split()
+    if OK.match(c) and any(l==c and t=='inf:perf' for l,t in ana(c)) and Z(c)>=2.3: rel['DOK'].add((w,c))
 for k,v in rel.items(): print(k,len(v))
 print(sorted(rel['ZDR']))
 json.dump({k:sorted(v) for k,v in rel.items()},open('rel.json','w'),ensure_ascii=False)

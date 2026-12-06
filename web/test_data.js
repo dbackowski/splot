@@ -13,6 +13,8 @@ const BAD = [
   'ZDR woda wódka', 'ZDR piła piłka', 'ZDR karta kartka', 'ZDR sprawa sprawka', 'ZDR dom domina', 'ZDR król królik', 'ZDR baran kożuch', 'ZDR litr literek', 'ZDR sieć siatka', 'ZDR kanapa kanapka',  // export.py BLOCK
   'SYN brać bractwo', 'HIP zbyt sprzedaż', 'HIP mały chłopak', 'HIP dzisiaj doba',   // export.py part-of-speech filter
   'HIP zero ilość', 'HIP rok pora', 'HIP żart uczynek', 'HIP waga cecha',   // export.py HIP_GENERAL
+  'DOK tworzyć otworzyć', 'DOK móc pomóc', 'DOK stać dostać', 'DOK pisać podpisać',   // build.py: no more "prefix + verb" rule
+  'MN jak jaki', 'MN lewo lewa', 'DLM życie żyć', 'DLM bycie być',   // export.py: MN/DLM noun share and infinitive filter
 ];
 // every hand-reviewed bad pair in export.py BLOCK_REL ("TYPE a b"; SYN/ANT both ways) must stay out too
 const blockRel = (require('fs').readFileSync(__dirname + '/../data_build/export.py', 'utf8').match(/BLOCK_REL="""([^]*?)"""/) || [, ''])[1]
@@ -21,7 +23,7 @@ for (const l of blockRel) { const [t, a, b] = l.split(' '); BAD.push(l); if (t =
 const GOOD = [
   'word żona', 'nice post', 'nice kot', 'nice matka', 'nice pisać',
   'MN post posty', 'DLM post postów', 'MN kot koty', 'DLM matka matek',
-  'ZDR kot kotek', 'ZEN kot kotka', 'ZEN król królowa', 'ZEN aktor aktorka', 'ZEN brat siostra', 'ZEN kochanek kochanka', 'ZEN wnuczek wnuczka', 'DOK pisać napisać',
+  'ZDR kot kotek', 'ZEN kot kotka', 'ZEN król królowa', 'ZEN aktor aktorka', 'ZEN brat siostra', 'ZEN kochanek kochanka', 'ZEN wnuczek wnuczka', 'DOK pisać napisać', 'DOK czuć poczuć', 'DOK robić zrobić', 'DOK kochać pokochać', 'MN życie życia', 'DLM zmiana zmian',
   // real lemmas that look like forms of other words; must survive the automatic filters (build.py KEEP)
   'nice muzyk', 'nice polityk', 'nice danie', 'nice białko', 'nice bór', 'nice młode', 'HIP bór las', 'SYN ojciec tato',
   'nice łódź', 'nice żółtek', 'nice przed', 'nice oraz', 'nice port', 'nice spot', 'nice rock', 'MN dno dna', 'nice mania', 'nice toyota', 'nice but',

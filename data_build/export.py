@@ -237,6 +237,68 @@ ZEN powód powódka
 ZEN muzyk muzyczka
 ZEN cygan cyganka
 ZEN starszy starsza
+SYN świt rano
+SYN strefa zona
+SYN sekcja resort
+ANT stać płynąć
+ANT chodzić jeździć
+ANT kłaść stawiać
+ANT zabierać kłaść
+ANT jasno czarno
+ANT czarno różowo
+ANT czarno kolorowo
+ANT szukać chować
+ANT czysty fałszywy
+ANT ciemny bystry
+ANT zgubić uratować
+ANT kot pies
+ANT kot mysz
+HIP radość humor
+HIP smutek humor
+HIP kolejka pociąg
+HIP piękno urok
+HIP piękno czar
+HIP młoda kobieta
+HIP wersja gatunek
+HIP wersja typ
+HIP wariant gatunek
+HIP wada syndrom
+HIP wada choroba
+HIP wojewoda ciało
+HIP hasło ideał
+HIP legenda pogląd
+HIP jogurt dawka
+HIP idol przykład
+HIP wymóg stan
+HIP poddany obywatel
+MN rano rana
+MN zimno zimna
+MN gmin gminy
+MN miał miały
+MN cześć czci
+MN liście liścia
+MN czuj czuje
+MN wiedza wiedze
+DLM cześć czci
+DLM liście liść
+DLM liście liści
+DLM metro metr
+DLM porto port
+DLM obraza obraz
+DLM zaraza zaraz
+DLM center centrów
+DLM susz suszy
+DLM wiedza wiedz
+DOK bronić zabronić
+DOK wieść powieść
+DOK stawiać stawić
+DOK brać pobrać
+DOK nieść znieść
+DOK chować zachować
+DOK robić narobić
+DOK kryć pokryć
+ANT jechać tkwić
+ANT tkwić jeździć
 """
 BR={tuple(l.split()) for l in BLOCK_REL.splitlines() if l.strip() and not l.startswith('#')}
 BR|={(t,b,a) for t,a,b in BR if t in ('SYN','ANT')}
@@ -314,6 +376,9 @@ for w in sorted(nice):
 for t in rel: rel[t]=sorted({tuple(p) for p in rel[t]})
 rel['ZDR']=[p for p in rel['ZDR'] if p not in B]  # after plWN merge, so BLOCK covers Słowosieć pairs too
 for t in rel: rel[t]=[p for p in rel[t] if (t,*p) not in BR]
+# MN/DLM of words that are rarely nouns (jak -> jaki, lewo -> lewa, gorąco -> gorąca) and gen. pl. forms that read as an
+# infinitive (bycie -> być, życie -> żyć, poczucie -> poczuć): a player never thinks of them
+for t in ('MN','DLM'): rel[t]=[(a,b) for a,b in rel[t] if _share(a,'noun')>=0.2 and not (t=='DLM' and 'verb' in _mpos(b))]
 # ZEN must link two lexemes, not two forms of one: drop adjective gender pairs (mały -> mała, kary -> kara) and
 # pairs whose "female" word is a form of the first that is barely a lemma in KWJP (potwór -> potwora = gen.),
 # but keep kochanek -> kochanka, wnuczek -> wnuczka (a real lemma that is also the genitive)
